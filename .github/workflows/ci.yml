@@ -2,7 +2,16 @@ name: CI
 
 on:
   push:
+    branches: ['**']
+    tags: ['v*']
+    # The Agent skill and third-party notices ship with the software.
+    paths-ignore: &guides
+      - '*.md'
+      - 'docs/**/*.md'
+      - '**/README.md'
+      - 'walletd/DEPENDENCIES.md'
   pull_request:
+    paths-ignore: *guides
   workflow_dispatch:
 
 permissions:
@@ -10,8 +19,9 @@ permissions:
 
 jobs:
   check:
+    name: ${{ matrix.suite }} (Go ${{ matrix.go }})
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: ${{ matrix.suite == 'full' && 350 || 30 }}
     defaults:
       run:
         working-directory: walletd
@@ -19,6 +29,11 @@ jobs:
       fail-fast: false
       matrix:
         go: ['1.26.12', '1.27.x']
+        suite:
+          - ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && 'full' || 'core' }}
+        exclude:
+          - suite: core
+            go: '1.27.x'
     env:
       GOTOOLCHAIN: local
       GOWORK: 'off'
@@ -35,18 +50,32 @@ jobs:
         with:
           node-version-file: cli/.nvmrc
           package-manager-cache: false
-      - run: npm ci && npm test
+      - name: Build and test both clients and check the Agent skill
         working-directory: cli
+        run: |
+          npm ci
+          npm test
+          node tests/integration/agent_skill_package.mjs agent/dist/main.js
       - run: python3 -B -m unittest discover -s examples/docker-sepolia
         working-directory: .
       - run: make fmt-check vet
       - run: make vectors-check
-      - run: make fuzz FUZZ_TIME=5s
-      - run: make build cross-build
+      - run: make build
       - run: ./bin/walletd version
+
+      - name: Test wallet logic, adapters and security boundaries
+        if: matrix.suite == 'core'
+        run: go test -count=1 ./internal/domain/... ./internal/application/... ./internal/adapters/... ./tests/...
+
+      - name: Fuzz and cross-compile
+        if: matrix.suite == 'full'
+        run: |
+          make fuzz FUZZ_TIME=5s
+          make cross-build
 
       # Group expensive MPC cases while keeping the ten-minute Go process limit.
       - name: Run all Go tests with the compiled clients
+        if: matrix.suite == 'full'
         working-directory: .
         env:
           WALLETD_LIFECYCLE_TEST_BINARY: ${{ github.workspace }}/walletd/bin/walletd

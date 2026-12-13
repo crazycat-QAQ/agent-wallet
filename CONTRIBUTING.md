@@ -11,12 +11,18 @@ make build
 ./walletd/bin/walletd version
 make fmt-check vet
 make vectors-check
-go -C walletd test -count=1 ./internal/adapters/storage/sqlite
-(cd cli && npm ci && npm test)
+go -C walletd test -count=1 ./internal/domain/... ./internal/application/... ./internal/adapters/... ./tests/...
+(cd cli && npm ci && npm test && node tests/integration/agent_skill_package.mjs agent/dist/main.js)
 python3 -B -m unittest discover -s examples/docker-sepolia
 ```
 
 For EVM changes, run `make -C walletd evm-integration` to exercise the in-memory chain. The [payment scenarios](cli/tests/integration/agent_payment.py) additionally need Anvil and built clients. The [Sepolia example](examples/docker-sepolia/) uses Docker. Keep real credentials and persistent wallet data outside the checkout.
+
+## Which checks run on GitHub?
+
+The [CI workflow](.github/workflows/ci.yml) runs the checks above on Go 1.26.12 for branch pushes and pull requests. Changes confined to guides, READMEs and dependency notes skip this run. The bundled Agent skill and third-party notices still trigger CI.
+
+Before publishing, select **Actions → CI → Run workflow** on the release candidate and check the commit ID. Pushing a `v*` tag also triggers the full suite. Both paths test Go 1.26.12 and 1.27.x, add fuzzing and cross-compilation, and replace the focused Go test command with the two rounds below. Wait for both versions to pass before publishing. CI does not create a release.
 
 ## Full daemon and client checks
 
