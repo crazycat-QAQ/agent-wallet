@@ -7,6 +7,7 @@
 | Create a test wallet and simulate payment | [Getting started](getting-started.md) | [首次付款](getting-started.zh-CN.md) |
 | Deploy nodes and manage backups | [Sepolia deployment](../examples/docker-sepolia/README.md) | [Sepolia 部署与清理](docker-sepolia.zh-CN.md) |
 | Understand the Owner, Agent and wallet nodes | [Architecture](architecture.md) | [架构与签名流程](architecture.zh-CN.md) |
+| Review key handling, trust boundaries and compromise scenarios | [Security architecture](security-architecture.md) | [安全架构](security-architecture.zh-CN.md) |
 | Protect secrets and report problems | [Security](../SECURITY.md) | [安全边界](security.zh-CN.md) |
 | Preserve recovery material and handle a lost node | [Recovery](recovery.md) | [备份与恢复](recovery.zh-CN.md) |
 | Configure the Agent and submit payments | [Agent CLI](../cli/README.md) | [客户端与付款](cli.zh-CN.md) |

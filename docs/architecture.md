@@ -1,6 +1,6 @@
 # How Agent Wallet signs a payment
 
-[Project overview](../README.md) · [简体中文](architecture.zh-CN.md)
+[Project overview](../README.md) · [Security architecture](security-architecture.md) · [简体中文](architecture.zh-CN.md)
 
 The **Owner** decides what an Agent may spend. The **Agent** signs requests with its own identity. The **wallet nodes** enforce policy and produce a transaction signature. The **Agent CLI** checks the signed transaction and broadcasts it.
 
