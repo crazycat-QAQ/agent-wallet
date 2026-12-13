@@ -1,6 +1,6 @@
 # 安全说明
 
-[English](../SECURITY.md) · [系统架构](architecture.md) · [Sepolia 部署](../examples/docker-sepolia/README.md)
+[English](../SECURITY.md) · [系统架构](architecture.zh-CN.md) · [Sepolia 部署](docker-sepolia.zh-CN.md)
 
 **请新建测试钱包，只使用测试资产。** 本源码版本供用户在隔离的 EVM 测试环境和 Sepolia 自行部署验证。请勿在测试环境使用主网资金、生产凭据或已有钱包的助记词。
 

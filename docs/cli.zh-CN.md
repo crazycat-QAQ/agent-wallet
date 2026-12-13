@@ -69,7 +69,7 @@ wallet-cli --profile business wallet list --json
 
 ## 给 AI 加载已安装的 Skill
 
-使用 [Sepolia 向导](../examples/docker-sepolia/README.md) 安装后，在新会话运行 `wallet-cli profile list` 验证命令入口。需要在原节点新建钱包和身份时，使用向导的 [add-hd 或 add-mpc](../examples/docker-sepolia/README.md#在原节点上追加钱包)，无需提前执行 `profile add`。向导生成的启动脚本自带 Node 24 路径和该部署的配置、身份目录。若已有同名命令，使用向导打印的完整路径。加载 Skill 本身不会切换钱包。
+使用 [Sepolia 向导](docker-sepolia.zh-CN.md) 安装后，在新会话运行 `wallet-cli profile list` 验证命令入口。需要在原节点新建钱包和身份时，使用向导的 [add-hd 或 add-mpc](docker-sepolia.zh-CN.md#在原节点上追加钱包)，无需提前执行 `profile add`。向导生成的启动脚本自带 Node 24 路径和该部署的配置、身份目录。若已有同名命令，使用向导打印的完整路径。加载 Skill 本身不会切换钱包。
 
 `wallet-cli` 的 npm 包包含 `skills/agent-wallet/SKILL.md` 和它引用的操作、故障指南。以下使用安装到 `/path/to/consumer` 的包，在 macOS、Linux 和 WSL 的项目中将指南提供给 Codex。在目标项目根目录执行，已有同名 Skill 时先核对来源。
 

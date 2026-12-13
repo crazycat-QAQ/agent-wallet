@@ -1,6 +1,6 @@
 # 在 Ethereum Sepolia 上完成第一笔付款
 
-[项目首页](../README.zh-CN.md) · [English](getting-started.md) · [部署选项与清理](../examples/docker-sepolia/README.md)
+[项目首页](overview.zh-CN.md) · [English](getting-started.md) · [部署选项与清理](docker-sepolia.zh-CN.md)
 
 本指南带你新建一个测试钱包，模拟支付 **0.0001 Sepolia ETH**，再由你决定是否发送。**只使用测试资产。** 如果只想模拟，完成第 5 步后直接到第 8 步锁定 Agent。
 
@@ -198,4 +198,4 @@ python3 -B examples/docker-sepolia/cleanup.py list --dir "$LAB"
 python3 -B examples/docker-sepolia/cleanup.py uninstall --dir "$LAB" --roles a agent owner
 ```
 
-实际清理前请核对未决付款、备份和清单显示的路径。卸载保留持久化卷，永久擦除可能导致钱包数据无法恢复。确认步骤见[清理与备份选项](../examples/docker-sepolia/README.md)。
+实际清理前请核对未决付款、备份和清单显示的路径。卸载保留持久化卷，永久擦除可能导致钱包数据无法恢复。确认步骤见[清理与备份选项](docker-sepolia.zh-CN.md)。

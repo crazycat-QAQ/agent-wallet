@@ -1,6 +1,6 @@
 # 备份钱包与恢复访问
 
-[项目概览](../README.zh-CN.md) · [架构说明](architecture.zh-CN.md) · [English](recovery.md)
+[项目概览](overview.zh-CN.md) · [架构说明](architecture.zh-CN.md) · [English](recovery.md)
 
 本文适用于 v1 全新安装。先加载部署时生成的 [Owner 环境](getting-started.zh-CN.md)。示例中的节点别名、钱包 ID、任务号和变量应替换为自己的记录。新操作使用新操作号，重试沿用原操作号。`KEYS` 和 `MOVE` 分别指向两个不同的加密文件。
 

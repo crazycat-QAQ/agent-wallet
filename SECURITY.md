@@ -1,6 +1,6 @@
 # Security
 
-[简体中文](docs/security.zh-CN.md) · [Architecture](docs/architecture.md) · [Sepolia deployment](examples/docker-sepolia/README.md)
+[Simplified Chinese](docs/security.zh-CN.md) · [Architecture](docs/architecture.md) · [Sepolia deployment](examples/docker-sepolia/README.md)
 
 **Use fresh wallets and test assets only.** This source release is for self-hosted testing on isolated EVM networks and Sepolia. Keep mainnet funds, production credentials and existing seed phrases out of the test environment.
 

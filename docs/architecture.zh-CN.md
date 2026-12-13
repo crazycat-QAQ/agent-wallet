@@ -1,6 +1,6 @@
 # Agent Wallet 如何签署一笔付款
 
-[项目概览](../README.zh-CN.md) · [English](architecture.md)
+[项目概览](overview.zh-CN.md) · [English](architecture.md)
 
 **Owner** 决定 Agent 可以如何使用钱包。**Agent** 用自己的身份密钥签署请求。**钱包节点**执行策略检查并生成交易签名。**Agent CLI** 核对已签交易，随后向链上广播。
 

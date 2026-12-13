@@ -1,6 +1,6 @@
 # Agent Wallet
 
-[简体中文](README.zh-CN.md) · [First payment](docs/getting-started.md) · [Architecture](docs/architecture.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+[Simplified Chinese](docs/overview.zh-CN.md) · [First payment](docs/getting-started.md) · [Architecture](docs/architecture.md) · [Security](SECURITY.md) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md)
 
 Agent Wallet is a self-hosted EVM wallet for AI agents. An owner decides **where an agent can pay, which assets it can use and how much it can spend**. The agent uses its own identity to request a transaction. The wallet checks the policy and signs on the owner's infrastructure.
 

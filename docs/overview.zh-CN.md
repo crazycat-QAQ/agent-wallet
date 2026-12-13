@@ -1,6 +1,6 @@
 # Agent Wallet
 
-[English](README.md) · [第一笔付款](docs/getting-started.zh-CN.md) · [系统架构](docs/architecture.zh-CN.md) · [安全说明](docs/security.zh-CN.md) · [参与开发](CONTRIBUTING.md)
+[English](../README.md) · [第一笔付款](getting-started.zh-CN.md) · [系统架构](architecture.zh-CN.md) · [安全说明](security.zh-CN.md) · [文档目录](README.md) · [参与开发](../CONTRIBUTING.md)
 
 Agent Wallet 是一套可自托管的 EVM 钱包。Owner 决定 **Agent 能付给谁、能用哪些资产、最多能花多少钱**。Agent 用独立身份申请付款，钱包节点在你控制的设备上检查策略并完成签名。
 
@@ -8,14 +8,14 @@ Agent Wallet 是一套可自托管的 EVM 钱包。Owner 决定 **Agent 能付�
 
 ## 一笔付款如何完成
 
-例如，你允许 Agent 向指定收款地址支付 Sepolia ETH，单笔最多 **0.001 ETH**，滚动 24 小时累计最多 **0.005 ETH**。使用 [Sepolia 模板](examples/docker-sepolia/) 就可以按这个规则尝试一笔 0.0001 ETH 的付款。
+例如，你允许 Agent 向指定收款地址支付 Sepolia ETH，单笔最多 **0.001 ETH**，滚动 24 小时累计最多 **0.005 ETH**。使用 [Sepolia 模板](docker-sepolia.zh-CN.md) 就可以按这个规则尝试一笔 0.0001 ETH 的付款。
 
 1. **Owner 授权**。绑定 Agent，确认收款地址和额度，限时解锁钱包。
 2. **Agent 准备付款**。钱包返回包含收款地址、金额、Nonce、手续费上限、截止时间和计划哈希的交易计划。
 3. **钱包检查并签名**。确认计划后，节点复核授权、预占额度，再签署交易。双节点模式还需要策略节点独立核验。
 4. **Agent CLI 广播**。客户端核对已签交易并广播。钱包根据链上证据结算额度。
 
-如果中途断线，先按原请求查询。换一个业务键重试可能造成第二笔付款。[查看中断处理方法](docs/architecture.zh-CN.md)
+如果中途断线，先按原请求查询。换一个业务键重试可能造成第二笔付款。[查看中断处理方法](architecture.zh-CN.md)
 
 ## 选择签名模式
 
@@ -26,11 +26,11 @@ Agent Wallet 是一套可自托管的 EVM 钱包。Owner 决定 **Agent 能付�
 | 策略与额度账本 | A 负责 | B 负责 |
 | 使用条件 | 只需维护和保护一台节点 | 签名需要两端在线，部署到不同主机有助于隔离风险 |
 
-可选的备份节点 S 保存加密恢复包，没有交易签名权限。[备份与恢复](docs/recovery.zh-CN.md)
+可选的备份节点 S 保存加密恢复包，没有交易签名权限。[备份与恢复](recovery.zh-CN.md)
 
 ## 快速开始
 
-在 macOS 或 Linux 上准备 Git、Python 3.8+、OpenSSL、Node.js 24、npm 和 Docker。请使用 Git 克隆仓库，安装向导需要读取提交号。向导会构建节点并安装两个客户端。输入口令前，请先阅读[安装指南](docs/getting-started.zh-CN.md)。
+在 macOS 或 Linux 上准备 Git、Python 3.8+、OpenSSL、Node.js 24、npm 和 Docker。请使用 Git 克隆仓库，安装向导需要读取提交号。向导会构建节点并安装两个客户端。输入口令前，请先阅读[安装指南](getting-started.zh-CN.md)。
 
 ```sh
 git clone https://github.com/crazycat-QAQ/agent-wallet.git
@@ -38,7 +38,7 @@ cd agent-wallet
 python3 -B examples/docker-sepolia/setup.py --help
 ```
 
-**[新建钱包并模拟第一笔付款 →](docs/getting-started.zh-CN.md)**
+**[新建钱包并模拟第一笔付款 →](getting-started.zh-CN.md)**
 
 指南使用独立的演示身份。只体验流程时，完成模拟后即可停止。继续确认付款可能触发签名和广播。
 
@@ -56,7 +56,7 @@ wallet-cli --profile demo quota --wallet "$WALLET" --json
 
 使用 `wallet-cli` 的 `--json` 参数获取结构化结果。付款重试时沿用原身份、原请求日志和原业务键。`tx status` 只读查询，**开始确认后，`tx resume` 可能继续广播**。
 
-[随包提供的 Agent Skill](cli/agent/skills/agent-wallet/SKILL.md) 包含[操作示例](cli/agent/skills/agent-wallet/references/operations.md)和[异常处理](cli/agent/skills/agent-wallet/references/recovery.md)。关闭终端后 Agent 身份仍可能处于解锁状态，用完后执行 `wallet-cli --profile demo agent lock`。
+[随包提供的 Agent Skill](../cli/agent/skills/agent-wallet/SKILL.md) 包含[操作示例](../cli/agent/skills/agent-wallet/references/operations.md)和[异常处理](../cli/agent/skills/agent-wallet/references/recovery.md)。关闭终端后 Agent 身份仍可能处于解锁状态，用完后执行 `wallet-cli --profile demo agent lock`。
 
 ## 从源码构建
 
@@ -70,14 +70,14 @@ make build
 
 | 目录 | 内容 |
 | --- | --- |
-| [walletd](walletd/) | Go 服务、策略、签名、存储与恢复 |
-| [cli](cli/) | Agent 和 Owner 的 TypeScript 客户端 |
-| [protocol](protocol/) | 签名消息格式和公开互操作测试向量 |
-| [examples/docker-sepolia](examples/docker-sepolia/) | 安装向导、策略模板与清理工具 |
-| [docs](docs/) | 使用指南与技术参考 |
+| [walletd](../walletd/) | Go 服务、策略、签名、存储与恢复 |
+| [cli](../cli/) | Agent 和 Owner 的 TypeScript 客户端 |
+| [protocol](../protocol/) | 签名消息格式和公开互操作测试向量 |
+| [examples/docker-sepolia](../examples/docker-sepolia/) | 安装向导、策略模板与清理工具 |
+| [docs](README.md) | 使用指南与技术参考 |
 
-测试方法见[开发指南](CONTRIBUTING.md)。报告安全问题前请阅读[安全说明](docs/security.zh-CN.md)。
+测试方法见[开发指南](../CONTRIBUTING.md)。报告安全问题前请阅读[安全说明](security.zh-CN.md)。
 
 ## 许可证
 
-原创代码和文档使用 [Apache-2.0](LICENSE)。随附依赖的许可信息见[第三方声明](walletd/THIRD_PARTY_NOTICES.md)和[依赖说明](walletd/DEPENDENCIES.md)。
+原创代码和文档使用 [Apache-2.0](../LICENSE)。随附依赖的许可信息见[第三方声明](../walletd/THIRD_PARTY_NOTICES.md)和[依赖说明](../walletd/DEPENDENCIES.md)。

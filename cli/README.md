@@ -181,7 +181,7 @@ Review the replacement and confirm with its **new** ID and hash using `wallet-cl
 
 ## Use the packaged Agent Skill
 
-After a [wizard installation](../docs/getting-started.md), run `wallet-cli profile list` in a new session. The launcher selects Node 24 and the deployment's configuration and data paths. Use its absolute path if another executable has the same name. The wizard's [add-hd and add-mpc commands](../examples/docker-sepolia/README.md) create additional wallets and identities without a prior `profile add`.
+After a [wizard installation](../docs/getting-started.md), run `wallet-cli profile list` in a new session. The launcher selects Node 24 and the deployment's configuration and data paths. Use its absolute path if another executable has the same name. The wizard's [add-hd and add-mpc commands](../examples/docker-sepolia/README.md#add-wallets-to-existing-nodes) create additional wallets and identities without a prior `profile add`.
 
 The package includes [SKILL.md](agent/skills/agent-wallet/SKILL.md), the [command reference](agent/skills/agent-wallet/references/operations.md) and recovery instructions. To make them available to Codex in a project on macOS, Linux or WSL, run the following from the target project root after checking for an existing skill of the same name.
 
