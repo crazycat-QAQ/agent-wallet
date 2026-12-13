@@ -21,4 +21,4 @@ Policy 在 101 前检查已有记录、Peer 设备签名、当前两级绑定、
 
 每次 RUNNING 执行固定在原认证连接上。原连接中断即取消本次执行，原 ID 只保留作历史核对。旧版本的 `/resume` 路径及其控制消息被拒绝；已持久化的开场停用回执继续使用原编码和签名验证。
 
-Owner 重新授权的测试向量在 `keygen-retry.json`。独立 Python 参考同时验证永久提名、Owner 的有时限授权、各自的域分离摘要，以及外层 Peer Command 的规范 CBOR 和摘要。设备处置使用 `mpc.keygen.retired-no-result.v1` 承诺旧 S1 和唯一后继 S2。Owner 可在收到提名后填写新的执行时窗。[管理接口与字节布局](../../../docs/04-walletd-api-protocol.md#keygen-owner-api)
+Owner 重新授权的测试向量在 `keygen-retry.json`。独立 Python 参考同时验证永久提名、Owner 的有时限授权、各自的域分离摘要，以及外层 Peer Command 的规范 CBOR 和摘要。设备处置使用 `mpc.keygen.retired-no-result.v1` 承诺旧 S1 和唯一后继 S2。Owner 可在收到提名后填写新的执行时窗。[管理接口与字节布局](../../../docs/walletd-signed-messages.zh-CN.md#keygen-owner-api)

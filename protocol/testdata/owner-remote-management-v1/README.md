@@ -73,4 +73,4 @@ A 在 SQLite 中保存 Local HD 首验与解锁的完成记录，供 Owner 按�
 
 在 `cli/` 用 Node 24 执行 `npm run build -w wallet-owner` 和 `node --test owner/tests/remote-management.test.mjs`。在 `walletd/` 执行 `go test ./internal/adapters/canonicalcbor -run TestOwnerRemoteManagementVectors -count=1`。TS 复算固定签名、验证回执与新封套；Go 使用节点的规范解码、动作权限、Ed25519 验签及标准库 HPKE 独立打开固定封套。负例覆盖错投节点、跨用途、包替换、Agent 身份和错代次回执。
 
-A、B 各有一组 W1 换密、独立读取和历史版本回执向量，使用同一套测试身份。第二个秘密槽在换密动作中保存新密码。两个槽各限 1024 字节。见[换密提交、读取与回执定义](../../../docs/04-walletd-api-protocol.md#owner-逐节点钱包换密)及[版本检查测试](../../../cli/owner/tests/password-version.test.mjs)。
+A、B 各有一组 W1 换密、独立读取和历史版本回执向量，使用同一套测试身份。第二个秘密槽在换密动作中保存新密码。两个槽各限 1024 字节。见[换密提交、读取与回执定义](../../../docs/walletd-signed-messages.zh-CN.md#owner-逐节点钱包换密)及[版本检查测试](../../../cli/owner/tests/password-version.test.mjs)。

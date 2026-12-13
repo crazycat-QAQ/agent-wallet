@@ -1,25 +1,48 @@
 # wallet-owner
 
-从 `cli/` 执行 `npm ci`、`npm pack --workspace wallet-owner`，在管理电脑安装生成的 npm 包。使用 Node.js 24。`wallet-owner init` 生成独立 Ed25519 管理身份。重复初始化打开原身份。
+[Chinese guide](../../docs/owner-cli.zh-CN.md) · [Agent and Owner CLIs](../README.md) · [First payment](../../docs/getting-started.md) · [Backup and recovery](../../docs/recovery.md)
 
-手动输入的 Owner 口令、MPC 各分片和 Local HD 钱包密码、换密时的旧密码和新密码、迁移及恢复存档口令均需分别输入两次。终端不回显。两次不一致就重输这一项，已有身份仍需用原口令解锁。自动化通过 `--passphrase-fd N` 等专用描述符提供密码时，每个描述符仍只读一份。
+Use the Owner CLI on a trusted management computer. It registers nodes, signs management requests, sets Agent permissions and tracks the result at each node. Keep the Owner vault, passwords and recovery keys out of the Agent environment. **Use fresh wallets and test assets only.**
 
-节点本机生成的公开 owner-pin JSON 通过可信渠道传回管理电脑，核对原文件的 SHA-256 指纹，再登记端点。例如：
+## Install and initialize
+
+From `cli/`, use Node.js 24 and npm to build the Owner package. Install the resulting archive on the management computer.
+
+```sh
+npm ci
+npm pack --workspace wallet-owner
+npm install --prefix /path/to/owner ./wallet-owner-0.1.1-testnet.1.tgz
+/path/to/owner/node_modules/.bin/wallet-owner --version
+```
+
+Replace the example prefix and put its `node_modules/.bin` on `PATH`. Run `wallet-owner init` to create an Ed25519 management identity. Repeating the command opens the existing identity.
+
+Manual prompts hide input and request each secret twice. This includes the Owner passphrase, MPC share and Local HD passwords, old and new passwords during a change, and archive passphrases. A mismatch repeats that prompt. Automation reads one secret per dedicated file descriptor, such as `--passphrase-fd N`.
+
+Node settings live under `wallet-owner` in the XDG configuration directory. The Owner identity, command sequences and pending deliveries live under `wallet-owner` in the XDG data directory. SQLite transactions allocate commands per instance. The local passphrase derives a key with scrypt. Records use AES-256-GCM with purpose-specific protection.
+
+## Register a node
+
+Use the node's configured environment, instance ID and role. In this example, `A` is the local alias and `local-a` is its instance ID. Generate a signed initialization request on the Owner computer.
+
+```sh
+wallet-owner node init-request A --instance local-a --role local --environment test > A.init.json
+```
+
+Repeating the command returns the same saved request. The node operator verifies the Owner public key, passes the file to `walletd init --config ... --request ... --password-fd 3` on the target host and exports public registration data with `walletd owner-pin`. Enter the node's instance password only on that host.
+
+Transfer the original pin JSON over a trusted channel. Verify its SHA-256 fingerprint independently and set `A_PIN_SHA256` before registration.
 
 ```sh
 wallet-owner node register A --environment test --instance local-a --role local \
   --pin A.pin.json --fingerprint "$A_PIN_SHA256" --endpoint https://a.example:9444 --ca owner-ca.pem
 ```
 
-B 使用自己的 policy 角色、实例、pin 和端点。Owner HTTPS 核对服务器证书和主机名，同机也可指定绝对 Unix Admin Socket。节点配置位于 XDG 配置目录下的 wallet-owner，Owner 身份、命令序号和待投递记录位于 XDG 数据目录下的 wallet-owner。SQLite 事务分配逐实例命令，记录按用途以 AES-256-GCM 加密，本机口令通过 scrypt 派生密钥。
+For MPC repeat with B's own alias, instance ID, `policy` role, pin and endpoint. Owner HTTPS verifies the server certificate and hostname. An absolute Admin Unix socket path is also supported on the same machine.
 
-### 节点首次登记
+## Create an MPC wallet
 
-`wallet-owner node init-request A --instance local-a --role local --environment test > A.init.json` 生成逐实例签名申请。对 B 使用另一个别名、实例及 policy 角色。重复运行原命令会输出同一份已保存申请。节点操作者核对 Owner 公钥后，在目标节点本机将文件交给 `walletd init --config ... --request ... --password-fd 3`。随后在该节点本机用 `walletd owner-pin` 导出公开材料，Owner 用上面的 register 导入。节点实例密码只在相应主机输入。
-
-### 在 Owner 电脑上创建 MPC 钱包
-
-先完成 A、B 的登记和本机解封。A 需要能通过配置的 Peer 端点访问 B。首次创建时，CLI 在内存中为 A/W1、B/W1 各生成一把独立的 32 字节随机恢复密钥。首次创建示例使用本机备份、5 分钟启动授权和 30 天的钱包节点绑定。
+Register and unseal A and B on their respective hosts. A needs to reach B's peer endpoint. For remote backups, [register the destination](#register-an-optional-backup-node) **before** creating the wallet. The following example uses local backups, a five-minute start authorization and a 30-day node binding.
 
 ```sh
 wallet-owner mpc create W1 --local A --policy B --task CREATE1
@@ -27,83 +50,93 @@ wallet-owner task status CREATE1
 wallet-owner task events CREATE1
 ```
 
-终端会分别提示 Owner 管理口令、A/W1 钱包密码和 B/W1 钱包密码。在自动化中可用三个独立描述符 `--passphrase-fd`、`--password-a-fd`、`--password-b-fd`。默认只在本次使用钱包密码。创建时可单独加 `--remember-a` 或 `--remember-b`，将所选端的密码加密暂存，待后续核对节点的密码包装版本。两端恢复密钥始终以二进制分别加密保存在 Owner SQLite，和原任务、签名、节点密文同事务提交后才投递。
+Enter the Owner passphrase and separate passwords for A/W1 and B/W1. Automation can use `--passphrase-fd`, `--password-a-fd` and `--password-b-fd`. Passwords are used once by default. `--remember-a` and `--remember-b` save the selected passwords encrypted, subject to later verification against each node's password version.
 
-已有自管密钥时，可在新任务上按端显式传入 `--recovery-a FILE`、`--recovery-b FILE`，每份原始文件必须为 32 字节。指定端使用文件中的值并加密入库，其余端自动生成。重试旧任务始终使用原授权和原密文。升级前已创建的钱包仍需保管当时的恢复密钥文件。
+For a new task the CLI generates an independent 32-byte recovery key in memory for each share. To supply your own, pass `--recovery-a FILE` or `--recovery-b FILE` with exactly 32 raw bytes per file. Before delivery the Owner saves both keys separately encrypted in the same transaction as the task, signature and encrypted node inputs. Retries reuse the original authorization and ciphertext.
 
-**离机灾备。** 用 [recovery-keys export、check 和 import](../README.md#离线保存恢复密钥) 单独保管恢复密钥。先导出并校验，再做 Owner 交接。节点生成的分片加密备份包仍需按代次保管。
+**Export and verify the [offline recovery keys](../README.md#back-up-recovery-keys-offline) before a handover.** Retain the corresponding encrypted share packages for every generation you may need to recover.
 
-**终端阅读。** 直接执行 `wallet-owner local show HD-Q3 --wallet "$HD_WALLET" --local A` 查看钱包 ID、版本与锁定状态。策略编译会分行展示有效期、授权、收款地址和各项上限。加 `--json` 在终端查看缩进的完整字段，管道和文件中的 JSON 保持单行。等待 Agent 证明的进度写到标准错误。
+Set `--key-ref` to override the wallet ID as the key reference, `--binding-ttl` to set the binding lifetime in seconds, and `--backup-a` or `--backup-b` to select `local` or a configured backup profile digest. Omitting `--task` generates a task ID. Save it for status checks and retries.
 
-备份回执在终端摘要中保留包摘要，省略加密包正文。`wallet backup-health` 分别显示各节点的检查状态和返回的本地、远程副本可读性。目录中的目的地只说明备份登记位置，当前可读性以检查结果为准。
+### Register an optional backup node
 
-**远程备份。** 向导会按钱包逐端登记。手动部署时先用同一 Owner 签发 S 的初始化申请，在 S 上运行 `backup` 实例并独立核对其公开连接文件指纹。把相同的 S 备份配置装入 A、B 后，分别运行以下命令。
+The wizard handles registration per wallet and source node. For a manual deployment, use the same Owner to sign S's initialization request, run S with the `backup` role, independently verify its public connection file fingerprint and configure the matching S endpoint on A and B. Set `S_FILE` and `S_SHA256` to the verified file and fingerprint.
 
 ```sh
 wallet-owner backup register W1 --node A --server "$S_FILE" --fingerprint "$S_SHA256"
 wallet-owner backup register W1 --node B --server "$S_FILE" --fingerprint "$S_SHA256"
 ```
 
-`backup register` 默认 `--local-copy yes`，保留源节点和 S 两处的独立恢复包。指定 `--local-copy no` 时恢复包只放 S。两者分别对应 A、B 的 `backup_endpoints` 中 `LocalAlso` 为 true、false 的配置，摘要不同。选定的配置必须已在源节点启用。两种配置可共用同一 S 的身份、证书和地址，切换新任务的选项不会覆盖原任务的授权。
+The default `--local-copy yes` keeps independent packages on the source and S. With `--local-copy no` only S holds a copy. These correspond to `LocalAlso` true and false in the source node's `backup_endpoints`. The two profiles have different digests even if S's identity, certificate and address are the same. Enable the selected profile on the source first. Changing the option for a new task leaves earlier authorizations intact.
 
-将回执的 `profile` 分别传给首次建钥的 `--backup-a` 和 `--backup-b`。若 KeyRef 不同于钱包 ID，登记和建钥时都需带 `--key-ref`。Local HD 在 A 创建后用返回的钱包 ID 和实际 KeyRef 登记，仅向 A 的 `local backup` 传入 `--destination PROFILE`。登记只是签发上传、回读权限，成功备份还需通过节点的实际回读验证。
+Pass the returned `profile` values to `mpc create` with `--backup-a` and `--backup-b`. If the KeyRef differs from the wallet ID, use the same `--key-ref` during registration and creation. For Local HD, create the wallet on A first, register using its returned wallet ID and actual KeyRef, then use `--destination PROFILE` with `local backup` on A.
 
-如需指定钱包 KeyRef、绑定有效秒数或逐端备份目的地，首次创建时传 `--key-ref`、`--binding-ttl`、`--backup-a`、`--backup-b`。目的地填 `local` 或节点已配置的备份 profile 摘要。默认 KeyRef 取钱包 ID。省略 `--task` 时程序生成并返回任务号。
+Registration grants upload and readback permissions. Verify that the nodes can actually read the packages. `wallet backup-health` reports checks for each node and local or remote copy. A catalog entry alone says where the package was registered. Terminal summaries show package hashes and omit encrypted payloads.
 
-`create` 返回逐端受理情况。某端未确认时进程退出码为 2，stdout 的 JSON 仍含任务号与两端结果。用 `wallet-owner task submit CREATE1` 按原授权和原密文补投，再用 `status` 查原任务。只有两端的提交回执通过验签、且会话和活动 Config 一致，才显示 `CREATE_COMMITTED`。超过启动授权窗且另一端尚未受理时，使用 `wallet-owner task renew CREATE1` 按原任务续约。
+### Recover a missing task reply
 
-任务查询断线后可重复原 `task status` 或 `task events`。若读命令已过期，Owner 向对应端签发只读进度查询，核对已提交的原命令摘要，或核对原命令已过期且节点仍在前一序号。核对通过后按上次验签成功的事件游标重新查询；命令头冲突时保留待处理记录。创建和续约授权不会通过此流程重新签发。
+- `create` reports acceptance separately for A and B. If a node is unconfirmed, the CLI exits with code 2. Use `--json` to retain the task ID and both results. Run `wallet-owner task submit CREATE1` to redeliver the saved authorization and ciphertext, then check `task status CREATE1`. `CREATE_COMMITTED` requires verified commit receipts from both nodes with matching session and active configuration.
+- If the start authorization expired before both nodes accepted, check the original task and use `wallet-owner task renew CREATE1` when eligible.
+- After a lost read reply, repeat `task status` or `task events`. For an expired read command, the Owner signs a read-only progress query for the affected node. The CLI checks the committed command hash or verifies that the original expired while the node was still at the previous sequence. It resumes from the last verified event cursor. A conflicting head leaves the record pending. This process does not reissue creation or renewal authorizations.
 
-若状态查询已经发出、回包未知且读取证明也已过期，CLI 保留该端的原命令和序号。跨过这一窗口的自动对账依赖后续第 01 章的节点命令进度查询。
+To bind the nodes and generate keys separately, run `wallet-owner mpc bind W3 --local A --policy B --task BIND3`. Check both nodes for `BINDING_COMPLETED` with `task status BIND3`, then run `mpc keygen` for W3 with the same node, recovery and password options. This binding selects the two wallet nodes. The Agent still needs an installed policy.
 
-也可先执行 `wallet-owner mpc bind W3 --local A --policy B --task BIND3`。用 `task status BIND3` 核对两端达到 `BINDING_COMPLETED` 后，对 W3 执行 `mpc keygen`，节点、自动生成恢复密钥和钱包密码的用法同上。此处的 bind 为钱包指定 A、B 两个参与节点。Agent 的付款权限由后续策略授权授予。
+## Bind K1 to W1
 
-### 给 W1 正式绑定 K1
+Prepare a policy specification as JSON. Start with the first `input` in the [public examples](../../protocol/testdata/policy-manifest-v1/vectors.json). Omit `environment`, `instance`, `wallet`, `policyVersion` and `previousHash`. Add K1's real `agentPublicKey` as 32 bytes of lowercase hex. Use the wallet's actual `keyRef`, Unix milliseconds and decimal strings for numbers. Sort chains, addresses and scopes in protocol order.
 
-Owner 为 W1 编制策略，再登记申请。策略输入是可审阅的 JSON。可参照[公开样例](../../protocol/testdata/policy-manifest-v1/vectors.json)第一组的 `input` 填写：省去 `environment, instance, wallet, policyVersion, previousHash`，增加 K1 实际的 `agentPublicKey`（32 字节小写 hex）。钱包根引用填真实的 `keyRef`，时间填 Unix 毫秒，数字用十进制字符串。链、地址和 Scope 按协议升序排列。
+Review `recipients`, the per-payment and window limits in `nativeValue` and each token's `amount` in base units, and the fee limits in `gasBudget`. **A trusted contract grants access to all its methods.** Outer transaction limits do not constrain internal token transfers. A bad mixed-case checksum in a recipient, deny list, token or trusted contract address returns `INVALID_POLICY_ADDRESS_CHECKSUM`. Recheck the original address against a trusted source.
 
-`recipients` 是允许的收款地址，`nativeValue` 和每个 Token 的 `amount` 分别是单笔和窗口额度，以最小单位填写。`gasBudget` 约束费用，`trusted` 授权该链指定合约的全部方法，只检查外层交易。编制命令输出清单摘要和供 Owner 核对的完整规则，并以独占创建方式写入 Base64 文件。
+On the Owner computer, compile the manifest to a new Base64 file. Check the displayed digest, Agent key, status, limits and contracts before proceeding.
 
 ```sh
 wallet-owner policy compile W1 --local A --spec W1.json --manifest W1.b64
 wallet-owner binding draft APP1 --local A --policy B --wallet W1 --manifest W1.b64 --wait-install
-# Owner 看到 APP1 后，将申请号交给能连接 A 的 Agent
-wallet-cli agent prove-binding --application APP1 --environment test --instance A --wallet W1
 ```
 
-等待中的 Owner 每两秒拉取一次。申请号和续签提示写到 stderr，最终安装回执写到 stdout。Local HD 只指定 A，首次激活给等待命令加 `--creation C1 --verification V1 --wallet-version "$VERSION" --package-hash "$BACKUP_HASH"`。MPC 在 B 完成安装，A 同步后 Agent 运行 `wallet-cli wallet list --json` 即可看到 W1。
+Pass `APP1` to the Agent. Run the following **in a separate Agent terminal** with the real environment and instance ID of A. Add `--profile NAME` before `agent` if multiple profiles exist.
 
-中断后可重跑 `wallet-owner binding draft APP1 --wait-install`，首激活尚未准备时仍需带上上述备份参数。Owner 按原操作查已投递的安装。B 未提交且证明过期时，Owner 先让 B 拒绝迟到的原令，再让 A 释放预留，提示 K1 补签。草稿到期后需新建申请。手工逐步操作仍可用 `binding read|prepare|install|status|retry-proof`。
+```sh
+wallet-cli agent prove-binding --application APP1 --environment test --instance local-a --wallet W1
+```
 
-安装回复丢失时，`binding status APP1` 用新的只读签名向原节点核对原命令。节点确认已提交后，Owner 在同一事务保存回执、推进本机该节点的命令序号。MPC 中 A 的预留和 B 的安装分别核对。`binding retry-proof` 和原 `policy renew` 重试也会补记已提交的原操作。仅看到策略已更新、未查到原命令时，保留待核对状态。
+The waiting Owner polls every two seconds. The application ID and proof renewal prompts go to stderr. The final installation receipt goes to stdout. For MPC, B installs the policy and A synchronizes it. The Agent can then run `wallet-cli wallet list --json`.
 
-换绑 K2 时用 `policy compile ... --previous W1.b64 --manifest W1-v2.b64`，填 K2 的公钥和新代数，用新申请号交 K2 签名。单纯更新规则、暂停或撤销时，保留 Agent 身份及其代数，更新规则或 `agentStatus`，Owner 可独立安装新版本。例如在 Local HD 上撤销 K1：
+For Local HD use only A, substitute the real wallet ID and add `--creation creation-w1 --verification first-verify --wallet-version "$VERSION" --package-hash "$BACKUP_HASH"` on first activation. These are the creation and verification IDs used [below](#create-and-unlock-a-local-hd-wallet), the current wallet version and the backup package hash.
+
+### Retry or change the binding
+
+Resume with `wallet-owner binding draft APP1 --wait-install`. Include the backup arguments again if first activation still needs preparation. If B has not committed and the proof expired, the Owner first has B reject the late command, then has A release the reservation before asking K1 to sign again. An expired draft requires a new application.
+
+After a lost installation reply, `binding status APP1` signs a new read-only query for the original command. When the node confirms the commit, the Owner saves the receipt and advances the local command sequence atomically. For MPC, check A's reservation and B's installation separately. A newer policy alone cannot establish that the original command committed. Manual steps include `binding read`, `prepare`, `install`, `status` and `retry-proof`. Retries of `binding retry-proof` and `policy renew` can also record a confirmed original operation.
+
+To bind K2, compile with `--previous W1.b64 --manifest W1-v2.b64`, K2's public key and the new generation. Give K2 a new application ID. For a rule change, suspension or revocation, keep the Agent identity and generation. Change the rules or `agentStatus` and install the new policy as Owner. For example, to revoke K1 on Local HD, use the following commands with the real wallet ID.
 
 ```sh
 wallet-owner policy compile W1 --local A --spec revoke.json --previous W1.b64 --manifest revoked.b64
 wallet-owner policy apply REVOKE1 --wallet W1 --local A --manifest revoked.b64
 ```
 
-MPC 的 `binding draft` 和 `policy apply` 指定 `--policy B` 后，CLI 从 Owner 库读取对应环境和 A/B 的配对号。`wallet-owner task status CREATE1` 可查看 `pair_id` 和编制策略所用的 `key_ref`。本机尚无这对节点的创建记录时，可显式传入已核对的 `--pair "$PAIR_ID"`。
+For MPC, specify `--policy B` on `binding draft` and `policy apply`. The CLI looks up the environment and pair in the Owner vault. `wallet-owner task status CREATE1` shows `pair_id` and `key_ref`. Without a local creation record, pass the independently verified `--pair "$PAIR_ID"`.
 
-编制时会检查白名单、拒绝名单、Token 合约和受信合约中的混合大小写地址。校验不符会返回 `INVALID_POLICY_ADDRESS_CHECKSUM`。请从可信来源重新核对原地址。签署前核对终端列出的 Agent 公钥、状态和受信合约。受信合约可调用全部方法，内部 Token 支出不受外层转账额度限制。
+### Unlock the MPC wallet
 
-CREATE1 的两端提交回执核对后，可分别为 W1 的活动 Config 申请两分钟的租约。
+After verifying both CREATE1 commit receipts, request a two-minute lease on the active configuration at each node.
 
 ```sh
 wallet-owner wallet unlock W1 --node A --operation U1-A --seconds 120
 wallet-owner wallet unlock W1 --node B --operation U1-B --seconds 120
 ```
 
-每条命令输入 Owner 库口令和该节点自己的 W1 密码，自动化也可用 `--passphrase-fd` 及对应的 `--password-a-fd` 或 `--password-b-fd`。旧版 Owner 库可加 `--task CREATE1`，或先运行一次 `task status CREATE1`。返回的 `LEASE_ISSUED` 带有当次租约的原到期时间。回包丢失时用同一个操作号重跑。若只能核实当次解锁授权已经消费，返回 `UNLOCK_AUTHORIZED`；需要新租约时换一个操作号。
+Each unlock command takes the Owner passphrase and that node's W1 password. For automation use `--passphrase-fd` with `--password-a-fd` or `--password-b-fd`. Specify `--task CREATE1` or run `task status CREATE1` if the CLI needs the creation record. If a reply is lost, rerun with the same operation ID. `LEASE_ISSUED` returns the original expiry. `UNLOCK_AUTHORIZED` only confirms consumption of the authorization. Use a new operation ID for a new lease.
 
-**修改解锁时长。** Sepolia 示例配置的 `wallet_unlock_max_ttl` 是 10 小时（36000 秒）。两个节点各自校验上限。请求超限时可能收到 `NODE_REJECTED_INVALID_ARGUMENT`。CLI 会显示原请求的秒数及签名到期时间，JSON 对应 `error.pending_seconds` 和 `error.original_expires_at`（Unix 毫秒）。这是请求的有效期，钱包是否已解锁用 `wallet-cli wallet show --wallet W1` 核对。
+Each node enforces its own `wallet_unlock_max_ttl`. The Sepolia example uses 36,000 seconds. If a request exceeds the limit, `NODE_REJECTED_INVALID_ARGUMENT` can include `error.pending_seconds` (requested duration in seconds) and `error.original_expires_at` (Unix milliseconds). The expiry belongs to the signed request. Check the current wallet lock state with `wallet-cli wallet show --wallet W1`.
 
-例如 A 拒绝了 86400 秒的申请，到提示的时间后执行 `wallet-owner wallet unlock W1 --node A --seconds 36000`，省略 `--operation`。CLI 先核对原操作。若原签名仍有效，保留待处理请求并显示重试时间。若节点证实原请求已过期、未执行且命令进度一致，CLI 才使用新操作号申请 36000 秒。若节点已登记原授权，CLI 返回 `UNLOCK_AUTHORIZED`，不会自动续期。显式指定旧操作号时不能修改秒数。B 的请求在 B 单独处理。
+For example, if A rejects 86,400 seconds, wait until the indicated time and run `wallet-owner wallet unlock W1 --node A --seconds 36000` without `--operation`. The CLI checks the original operation. A valid signature stays pending with a retry time. If the node confirms expiry, no execution and matching command progress, the CLI uses a new ID. A consumed authorization returns `UNLOCK_AUTHORIZED` without renewal. The duration cannot change under the original ID. Handle B separately.
 
-### 从 Owner 电脑创建与解锁 Local HD 的 W1
+## Create and unlock a Local HD wallet
 
-先在 A 本机完成初始化、解封和收件公钥登记。下面的 C1、P1、V1、U1 是四个独立的管理操作号。CreationID 贯穿创建、首验和激活。将 A 在创建回执中返回的实际 `wallet_id` 赋给 W1：
+Initialize and unseal A on its host and register its recipient public key. `C1`, `P1`, `V1` and `U1` identify separate operations. Use the same creation ID from creation through first verification and activation. Run each step separately. Set `W1` to the returned `wallet_id` and `VERSION` to the current wallet version from `local show`.
 
 ```sh
 wallet-owner local create C1 --local A --creation creation-w1
@@ -114,7 +147,7 @@ wallet-owner local verify V1 --local A --wallet "$W1" --wallet-version "$VERSION
   --creation creation-w1 --verification first-verify --backup-operation P1
 ```
 
-`show` 返回当前的 `key_ref`、钱包版本、状态及租约状态。首验成功后再查一次版本，用 P1 的包摘要、CreationID 和 VerificationID 运行上面的 Local HD 首绑与激活。激活后再取当前版本，解锁两分钟：
+`show` returns the current KeyRef, version, state and lease status. Read the version again after verification. Activate with the [first binding](#bind-k1-to-w1) using P1's package hash, `creation-w1` and `first-verify`. After activation, read the latest version before requesting a two-minute lease.
 
 ```sh
 wallet-owner local show READ2 --local A --wallet "$W1"
@@ -122,81 +155,88 @@ wallet-owner local unlock U1 --local A --wallet "$W1" --wallet-version "$VERSION
 wallet-owner local status U1 --local A
 ```
 
-创建、备份、首验和解锁在需要密码时提示输入，自动化可单独传 `--password-a-fd`。Owner 在生成备份请求时产生独立的 32 字节恢复密钥。恢复密钥、原请求、节点密文与原加密包保存在 Owner 的加密任务库。首次验包只需引用 P1。远程目的地可在生成备份时传 `--destination` 选择 A 已配置的备份配置。日后复验已登记的备份时，先查询当前钱包版本，再使用 `wallet-owner wallet verify-backup "$W1" --operation V2 --wallet-version "$VERSION" --node A --backup-operation P1`。
+Commands prompt for a password as needed. Automation can use `--password-a-fd`. When preparing the backup, the Owner generates a separate 32-byte recovery key. The encrypted task store retains the key, original request, ciphertext for the node and encrypted package. First verification refers to P1. To use a configured remote destination, pass `--destination` during backup. For a later check, read the current wallet version and use `wallet-owner wallet verify-backup "$W1" --operation V2 --wallet-version "$VERSION" --node A --backup-operation P1`.
 
-写请求丢回包就用原操作号查询。查询只读。`UNOBSERVED` 表示 A 此刻还没查到原请求，授权仍有效可以重跑同一条写命令；Owner 复用原密文和签名。`ACCEPTED` 表示已受理；`COMPLETED` 返回原动作的结果。`U1` 的 `lease_issued` 表示这次解锁已发生，此刻还能否签交易看 `show` 的 `unlocked`。命令已过期又查无结果时保留原记录，须核对节点进度方可另行签发。
+If a write reply is lost, query the original operation ID. The query is read-only.
 
-## MPC 换 A 后的日常管理
+| Result | Meaning and next step |
+| --- | --- |
+| `UNOBSERVED` | A has no record yet. While authorization is valid, repeat the same write to reuse its ciphertext and signature. After expiry, retain the record and verify command progress before signing another operation. |
+| `ACCEPTED` | The node accepted the request. Check again using the same ID. |
+| `COMPLETED` | Read the original result. For U1, `lease_issued` confirms issuance. Check `unlocked` in `show` for current availability. |
 
-Owner 保存 W1 的换机冻结申请后，即使 B 的回复还未收到，也停止向旧 A 投递 W1 的密码和恢复密钥密文，重试旧请求同样受限。旧 A 上的其他钱包不受影响。若出现 `RETIRED_WALLET_NODE`，请按原恢复号核对 B 的冻结与替换进度。
+## Manage W1 after replacing MPC node A
 
-新 A 和 B 都完成恢复后，原创建任务号仍用于查询。Owner 按已核验的替换记录选择新配对、活动 Config 和双端备份包。备份复验从原创建任务的密钥记录取对应端的恢复密钥，按当前收件公钥封装。后续绑定续期、刷新、解锁、备份核对和通知读取均随新配对继续。原创建回执保留历史设备和代次。
+As soon as the Owner saves W1's freeze request, even before B replies, it stops delivering W1 password and recovery key ciphertext to the old A. This includes retries. Other wallets on A are unaffected. If you see `RETIRED_WALLET_NODE`, check B's freeze and replacement progress with the original recovery ID.
 
-暂停、撤销或更新策略时，`policy compile` 和 `policy apply` 均指定新设备 `--local A2`，编制时用 `--previous` 传入恢复时安装的清单，安装时指定 `--policy B`。清单保留来源实例 A 和原 KeyRef。新 Agent 需要逐笔取消授权时，`grant inspect` 指定 `--local A2 --binding APP2`，Owner 核对 B 与新 A 的完成回执和 APP2 原清单后读取交易。
+After the new A and B complete recovery, continue using the original creation task ID. The Owner selects the new pair, active configuration and backups from the verified replacement record. Backup checks use the corresponding recovery keys from the original task, sealed for the current recipient keys. Renewals, refreshes, unlocks, backup checks and notifications follow the new pair. Original creation receipts preserve the previous devices and generation.
 
-恢复完成后再换绑 Agent，Owner 给新 A 发起普通 `binding draft`。Agent 运行 `wallet-cli agent prove-binding` 时，除申请号、环境和钱包外，还须指定 `--instance A2 --source-instance A --key-ref KEY`，将 KEY 替换为原 KeyRef。此时省略仅供恢复阶段使用的 `--recovery`。
+- For suspension, revocation or policy updates use `--local A2` on both `policy compile` and `policy apply`. Compile with `--previous` pointing to the recovery manifest, then install with `--policy B`. Keep the original instance A and KeyRef in the manifest.
+- For a per-payment cancellation grant, use `grant inspect` with `--local A2 --binding APP2`. The Owner checks the completion receipts from B and A2 and the original APP2 manifest before reading the payment.
+- To bind another Agent after recovery, send a regular `binding draft` to A2. The Agent adds `--instance A2 --source-instance A --key-ref KEY` to `wallet-cli agent prove-binding` with the application ID, environment and wallet. Supply the actual instance IDs and original KeyRef. Omit the recovery-only `--recovery` flag.
 
-## 为一笔待确认交易签发取消授权
+## Authorize cancellation of a pending transaction
 
-新付款绑定默认允许 K1 在 Gas 额度内取消自己发出的交易。同时具备 `transaction.prepare` 和 `transaction.confirm` 才会自动获得这项权限。需要逐笔审批时，在 `wallet-owner policy compile` 加 `--require-cancel-grant`。同一付款绑定使用 `--previous` 续约时沿用原选择；要显式恢复自主取消，使用 `--allow-cancel-own`。已有绑定按已安装清单执行。
+New bindings with both `transaction.prepare` and `transaction.confirm` let K1 cancel its own payments within the gas budget by default. To require individual grants use `--require-cancel-grant` with `wallet-owner policy compile`. Renewal with `--previous` preserves the existing choice. Use `--allow-cancel-own` to restore Agent cancellation explicitly. Existing bindings follow the installed manifest.
 
-逐笔授权时，Owner 使用自己的管理身份和 A 的登记地址。下面的 W1、R9 和 APP1 分别替换成钱包 ID、A 返回的原请求号，以及本机已安装的绑定申请号。G1 由 Owner 命名，重试沿用同一个 G1。
+For an individual grant, the Owner uses its own identity and the registered A endpoint. Use the wallet ID W1, installed application APP1 and **A's original `request_id`** in `REQUEST_ID`. The Agent business key R9 cannot substitute for this ID. Name the grant G1 and reuse that ID for retries.
 
-Owner 换钥后，先用当前管理钥续签策略并等 A 同步。原 APP1 的 Agent 绑定不变且原清单仍在有效期内时，可以继续用 APP1 核对原交易。CLI 用本机已核验的换钥记录核对旧清单的签名身份，用 A 当前登记的 Owner 版本签署读取、创建新授权和查询命令。原授权仍按原登记查询，换钥后失效的授权不会自动重签。三个命令都支持 `--json`。
+After an Owner key rotation, renew the policy with the current key and wait for A to synchronize. If the Agent binding is unchanged and APP1's original manifest remains valid, the Owner can still use it to inspect the transaction. The CLI checks the old signer's identity against verified rotation records and signs new requests using the Owner version registered at A. It queries earlier grants under their original registration. Invalidated grants are never reissued automatically.
 
 ```sh
-wallet-owner grant inspect G1 --local A --wallet W1 --request R9 --binding APP1
+wallet-owner grant inspect G1 --local A --wallet W1 --request "$REQUEST_ID" --binding APP1
+```
+
+Check the chain, sender, destination, native value in wei, transfer recipient and base-unit amount, calldata, nonce, fees, Agent key and binding version. Use the full returned `plan_hash` including `0x` in `PLAN_HASH`. The following example permits one zero-value, same-nonce self-transfer with 21,000 gas, a 5 gwei fee cap, a 2 gwei priority cap and a total budget of 0.0002 ETH. It gives the Agent 180 seconds to prepare a cancellation. `--max-variants` accepts 1–16. The lifetime cannot exceed 1800 seconds or the selected binding's expiry.
+
+```sh
 wallet-owner grant cancel G1 --plan-hash "$PLAN_HASH" \
   --max-fee-per-gas-wei 5000000000 --max-priority-fee-per-gas-wei 2000000000 \
   --gas-budget-wei 200000000000000 --seconds 180
 wallet-owner grant status G1
 ```
 
-`inspect` 展示 R9 的链、发出和接收地址、原生币金额（wei）、转账接收方和最小单位金额、合约 calldata、Nonce、费率、K1 及其绑定版本。先核对这些信息，将返回的完整 `plan_hash`（含 `0x`）用于 `cancel`。本例只允许 21,000 Gas 的同 Nonce 零金额自转，费率上限 5 gwei、优先费上限 2 gwei，整个 Grant 的预算为 0.0002 ETH，180 秒内可准备 1 个取消版本。可用 `--max-variants` 指定 1～16 次；有效期最长 1800 秒，并受所选绑定到期时间约束。
-
-A 登记完成后，Owner 将 `REGISTERED` 结果中的 `grant_id` 和 `grant_hash` 交给 Agent。Agent 使用自己的身份：
+All three grant commands support `--json`. After A reports `REGISTERED`, give the Agent the returned `grant_id` (G1) and `grant_hash`. The Agent uses its original profile and request ID. Review the cancellation plan before confirming. Use the cancellation's **new** request ID and plan hash for confirmation, which can broadcast the replacement.
 
 ```sh
-wallet-cli tx cancel R9 --on-chain --grant-id G1 --grant-hash "$GRANT_HASH" --idempotency-key cancel-R9 --json
+wallet-cli tx cancel "$REQUEST_ID" --on-chain --grant-id G1 --grant-hash "$GRANT_HASH" --idempotency-key cancel-R9 --json
 wallet-cli tx confirm "$CANCEL_REQUEST_ID" --plan-hash "$CANCEL_PLAN_HASH" --json
-wallet-cli tx reconcile R9 --json
+wallet-cli tx reconcile "$REQUEST_ID" --json
 ```
 
-`tx confirm` 使用取消计划返回的新请求号和新摘要。Owner 本机加密 SQLite 保存原签名、授权条件、摘要和已核验的回执。丢回包后重跑相同的 `grant cancel`，或用 `grant status G1` 查询 A。若 A 从未收到、原证明已过期且 A 仍在前一序号，CLI 释放该序号并返回 `GRANT_NOT_REGISTERED`。仍要授权时重新核准并使用新的 Grant ID。[逐笔取消授权协议](../../docs/04-walletd-api-protocol.md#owner-cancel-grant)
+The Owner vault retains the original signature, grant conditions, hash and verified receipt. If the reply is lost, repeat the same `grant cancel` or use `grant status G1`. If A never received it, the proof expired and A remains at the previous sequence, the CLI releases the sequence and returns `GRANT_NOT_REGISTERED`. Review again and choose a new grant ID if approval is still needed. See the [cancellation grant protocol](../../docs/walletd-signed-messages.md#owner-cancel-grant).
 
-## 按节点更换钱包密码
+## Change a wallet password on one node
 
-例如 W1 在 A 换密后记住，用受保护描述符 3、4、5 分别提供 Owner 口令、旧密码和新密码。B 可另用操作号和 `--once`。首次默认仅本次，此后可显式改变选择。密码通过终端或描述符读取。
+The following example remembers W1's new password on A. Provide the Owner passphrase, old password and new password on protected descriptors 3, 4 and 5. Use a different operation ID for B. The initial default is one-time use. Select `--once` or `--remember` explicitly to change the preference. Interactive prompts are also supported.
 
 ```sh
 wallet-owner wallet change-password W1 --node A --operation P1 --remember --passphrase-fd 3 --old-password-fd 4 --new-password-fd 5
 wallet-owner wallet password-status W1 --node A --operation P1 --passphrase-fd 3
 ```
 
-断线后第二条命令核对原回执。需要补投且原签名仍有效时，再运行第一条命令并省去旧、新密码描述符。原请求过期且已核对节点仍在其前一序号时，CLI 返回 use_new_operation_id。收到 P1 的生效版本并核实仍为现行版本后，记住的密码才供普通解锁使用。
+After a disconnect, the second command checks the original receipt. To redeliver a still-valid command, rerun the first command without the old and new password descriptors. If it expired and the node verifiably remains at the previous sequence, the CLI returns `use_new_operation_id`. A remembered password becomes available for ordinary unlocks only after the applied version is verified as current.
 
-## 更换主控电脑
+## Move the Owner to another computer
 
-先结束旧电脑上所有会发令的 Owner CLI 进程。在旧机导出后，Owner 库会记录停发状态。迁移包用独立口令保护。新机导入到空的 Owner 数据目录，用新机本地口令重新加密。已有库只接受同一包的重复导入。灾备恢复密钥需另行保管。
+Stop other Owner CLI processes that can issue commands. Export and verify the [recovery keys](../README.md#back-up-recovery-keys-offline) separately. Exporting the handover archive disables command issuance in the old vault. Protect it with a separate passphrase. Import on the new machine into an empty Owner data directory. The CLI re-encrypts the vault with the new local passphrase. An existing vault only accepts a repeat import of the same archive.
 
-如果 W1 已从 A 恢复到 A2，旧 A 仍在主控的节点登记中，可能还管理其他钱包。首次导出或首次轮换管理钥前，CLI 会先向这些旧节点发送短时签名的只读查询，核对身份、凭据版本和命令进度。旧 A 离线或进度无法对齐时返回 `REPLACED_LOCAL_UNCONFIRMED`，保留当前主控的发令能力。请在原节点恢复可核对状态后重试。旧节点永久丢失时，现有协议仍要求全节点核对，请保留当前主控和独立灾备密钥。预检后节点仍可能离线，新机接手和轮换完成仍需逐端核对。
+If W1 moved from A to A2, the old A remains registered and may serve other wallets. Before the first export or key rotation, the CLI checks the old node's identity, credential version and command progress with a short-lived signed query. If verification fails, `REPLACED_LOCAL_UNCONFIRMED` leaves the current Owner able to issue commands. Restore access before retrying. If the old node is permanently lost, keep the current Owner and independent recovery keys. The protocol still requires checking every registered node.
 
-未发生设备替换的节点允许离线导出。已停发的旧库可重新导出，已开始的轮换按原操作号继续。这些重试沿用原流程。
-
-迁移包上限为 128 MiB，独立恢复密钥包上限为 16 MiB。超过上限时拒绝导出，迁移包超限不会触发停发。旧版本导出的较大文件可能内容不完整，保留原库直至新机核验完成。若旧版迁移包无法解码，可在已停发的旧库上换一个新文件名重新导出。
+Nodes without a device replacement allow offline export. A disabled vault can export again. Resume a rotation with its original operation ID. Handover archives are limited to 128 MiB and recovery key archives to 16 MiB. Oversized exports fail before disabling the old Owner. Preserve the original vault until the new machine verifies the import. If an earlier archive cannot be decoded, export again to a new file.
 
 ```sh
+# Old computer
 wallet-owner handover export --archive /private/path/owner.migration --migration-fd 4 --passphrase-fd 3
+# New computer, after securely transferring the archive
 wallet-owner handover import --archive /private/path/owner.migration --migration-fd 4 --passphrase-fd 3
 wallet-owner handover check --passphrase-fd 3
 ```
 
-check 以短时 Owner 读取证明查每端的命令序号及摘要。已保存但丢回复的换密命令按原操作核对。B 离线时保留 A 的核对结果，再次 check 即可接续。出现无法解释的链头时保留本地资料并返回待核对。两端均已对齐后恢复业务发令。
+`check` signs a short-lived read proof to verify each node's command sequence and hash. It checks pending password changes by original operation ID. If B is offline, A's verified result is retained. Run `check` again when B returns. An unexplained chain head leaves local records pending. Issuance resumes after all nodes agree.
 
-### 逐节点轮换 Owner 管理钥
+## Rotate the Owner key
 
-先结束其他 Owner 进程，处理在途任务授权，再执行 `wallet-owner owner rotate O2`。命令覆盖这台主控登记的所有节点。若返回 `PENDING`，恢复离线节点后重跑同一个 O2。每个节点的 `VERIFIED` 表示当前 Owner 已核对原操作和本端命令头。节点本机重新解封后，再逐端解锁 W1。
+Stop other Owner processes and resolve pending task authorizations. Run `wallet-owner owner rotate O2` once. It covers all nodes registered on this controller. If the result is `PENDING`, restore the missing nodes and repeat with O2. `VERIFIED` means the current Owner checked that node's original operation and command head. Unseal the nodes locally and unlock W1 on each.
 
-恢复 Agent 授权前，用当前 Owner 续签每个钱包的策略。MPC 执行 `wallet-owner policy renew W1 --local A --policy B --operation E1 --expires-at UNIX_MS`。Local HD 省略 `--policy B`。新期限须晚于当前时间和原期限。遇到 `AWAITING_LOCAL_SYNC` 或安装回包丢失，按原参数重试 E1，直到收到 `COMPLETE`。
-
-MPC 安装回执会显示钱包、策略版本、已安装的策略节点和仍待核实的本地节点。例如「W1 策略 v2 已在 B 安装，A 同步待核实」。可从 A 查询钱包的当前策略版本核实同步。
+Before restoring Agent access, renew each policy with the current Owner. For MPC use `wallet-owner policy renew W1 --local A --policy B --operation E1 --expires-at UNIX_MS`. Omit `--policy B` for Local HD. Choose an expiry later than both now and the previous expiry. If the reply is lost or says `AWAITING_LOCAL_SYNC`, repeat E1 with the same parameters until `COMPLETE`. An MPC receipt can show installation on B while A is still pending. Verify synchronization by reading A's policy version.

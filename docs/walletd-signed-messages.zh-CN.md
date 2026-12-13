@@ -1,6 +1,15 @@
 # walletd 签名消息与请求格式 v1
 
-[系统架构](architecture.zh-CN.md) · [协议向量](../protocol/README.md) · [Owner 操作](../cli/owner/README.md)
+[English](walletd-signed-messages.md) · [系统架构](architecture.zh-CN.md) · [协议向量](../protocol/README.md) · [Owner 操作](owner-cli.zh-CN.md)
+
+这份参考供编写客户端和排查请求验签问题的开发者使用。它说明 Agent、Owner 和节点分别签哪些字节，接收方怎样校验权限，以及丢失回执后怎样重试。想用现成的 CLI 付款，请从[首次付款指南](getting-started.zh-CN.md)开始。
+
+| 要解决的问题 | 对应章节 |
+| --- | --- |
+| 怎样编码请求、计算摘要、验签 | [共享结构](#3-共享结构) · [四类消息](#4-四种-message) · [身份签名](#7-ed25519-身份签名规则) |
+| 怎样防止重复执行、判断调用权限 | [重放与幂等](#12-持久化-replay-与幂等执行-v1) · [授权矩阵](#13-最小-api-授权矩阵) |
+| 怎样发起 Owner 任务、安装策略、补取签名结果 | [Owner 任务](#owner-wallet-tasks) · [绑定](#agent-binding-protocol) · [签名与额度](#mpc-sign-result-peer) |
+| 怎样处理设备丢失、取消授权与钱包换密 | [替换设备](#owner-remote-recovery) · [取消授权](#owner-cancel-grant) · [钱包换密](#owner-wallet-password-change) |
 
 ## 1. 消息的授权范围
 
@@ -12,7 +21,7 @@
 - 本文表中的字段全部必填，不使用 omitempty、不默认补值；缺字段、null、未知字段、重复字段和不同类型的替代表示均拒绝。实例作用域的 walletId 明确编码为空文本 `""`，没有实际 Wallet 身份；钱包作用域必须填写非空 ID。
 - InstanceID、WalletID 和其他 ID 使用既有大小写敏感 ASCII token 规则：首字符为字母/数字，其余为字母、数字、`-_.:`。ID 最多 128 字节，Environment 最多 64，IdempotencyKey 最多 256；不 trim 或归一化。
 - bodyType 是最多 96 字节的小写、点分隔、以 `.v1` 结尾的 Schema 标签，例如 `wallet.read.v1`。每个名称段以小写字母开始，后续可含小写字母、数字或 `-`。语法合法不表示已注册接口或已授权；具体处理器必须要求已知的准确 bodyType 并验证对应业务 DTO。
-- 版本、序号均为 CBOR unsigned integer。APIVersion 当前只能是 1；CredentialVersion、Sequence、CommandSequence 为 `1..2^63-1`，兼容既有 SQLite 正整数范围。禁止 float、十进制文本等替代整数；TypeScript 后续须使用能精确表示该范围的整数实现，不能先经过 Number。
+- 版本、序号均为 CBOR unsigned integer。APIVersion 当前只能是 1；CredentialVersion、Sequence、CommandSequence 为 `1..2^63-1`，兼容既有 SQLite 正整数范围。禁止 float、十进制文本等替代整数；TypeScript 须使用能精确表示该范围的整数实现，不能先经过 Number。
 - 时间为 UTC Unix **毫秒**的 unsigned integer，`0 < issuedAt < expiry <= 253402300799999`（9999 年末）。结构检查不读取当前时间，不判定是否过期、Clock Skew 或消息 TTL；这些由后续 Authenticator 检查。
 - Key ID 与 Hash 为恰好 32 字节的 CBOR byte string；Signature 为恰好 64 字节。禁止整数数组、hex/base64 文本及截断/补零代替。Key ID、BodyHash 和 Signature 不接受全零值；Key ID 的公钥派生算法见第 7 节。服务端不接收请求提供的公钥作为信任根。
 - PreviousCommandHash 使用显式 32 字节。CommandSequence=1 时必须全零，之后必须非零；这只验证链形状，不能证明一个新链头或凭证版本可以被接受。
@@ -139,7 +148,7 @@ SenderRole/DeviceID 是待验证声明；不能替代 mTLS、设备信任和 Wal
 
 [Canonical Message v1 向量](../protocol/testdata/v1/README.md)包含 14 组消息输入、Message/完整封套 CBOR 字节及 SigningHash。期望值来自独立 Python 标准库实现，Go 编码和解码分别核对。JSON 夹具中的大整数用十进制字符串，二进制用十六进制，不能将这些夹具表示误当成实际 CBOR 字段类型或 HTTP 格式。
 
-另用同一测试 CBOR 值固定六个 Domain 的摘要，以测试用标准库 Ed25519 密钥检查跨 Domain 签名不能复用。Audit/Policy 仍只有 Domain 常量和前缀测试，没有业务 Schema 或公开 Hash 方法。
+另用同一测试 CBOR 值固定六个 Domain 的摘要，以测试用标准库 Ed25519 密钥检查跨 Domain 签名不能复用。共享消息测试只覆盖 Audit 和 Policy 的域常量与前缀。审计事件和策略清单各有独立的编解码器。
 
 公开 `Hash*` 输出是后续身份签名使用的 **Message 摘要**。它包含已提供的 BodyHash 字段，但不负责根据具体业务体计算/核对 BodyHash；也不等于链上 TxHash、最终 PlanHash 或另行定义的完整 Proof 摘要。Hash 成功仅表示结构与编码满足 v1 规则。
 
@@ -151,14 +160,14 @@ SenderRole/DeviceID 是待验证声明；不能替代 mTLS、设备信任和 Wal
 - Key ID 为 `SHA-256(ASCII("agent-wallet/ed25519-key-id/v1") || 0x00 || canonical_public_key_bytes)`，输出 32 字节。该前缀中的 NUL 是 Key ID 专用格式；不改变第 6 节无分隔符的 Message Hash。Key ID 不包含显示名称、角色、环境或凭证版本，同一公钥始终得到同一 ID；是否允许注册/复用仍由可信凭证流程判断。
 - Signature 使用普通 **Ed25519** 对第 6 节的 32 字节 SigningHash 签名。这个摘要作为 Ed25519 的消息输入，不选择 Ed25519ph 或 Ed25519ctx，也不再次修改第 6 节的域分离规则。
 - 验签必须传入来自可信 Credential/Owner/Device 绑定的公钥，核对其派生 Key ID 等于 Header.KeyID，再通过对应明确类型的 Codec 重算消息摘要并验签。请求中的 Key ID 只负责选择候选凭证，不能把请求自行提供的公钥当作信任来源。
-- walletd 的生产签名入口仅接受 Device 身份材料和 PeerEnvelope；Agent、Owner、Recovery 提供验签路径，测试使用独立 Fixture Signer，不引入对应私钥的生成/保存接口。Audit/Receipt 等签名用途需在明确 Schema 实现后扩展。
+- 对于这四类消息，walletd 的生产签名入口只接受 Device 身份材料和 PeerEnvelope；Agent、Owner、Recovery 提供验签路径，测试使用独立 Fixture Signer，不引入对应私钥的生成/保存接口。审计事件与回执签名分别遵循各自的 Schema。
 - Device 私钥材料采用 32 字节 Ed25519 seed，通过 SecretBytes 在单次调用内受控借用，重新派生 Go 标准库的 64 字节私钥，调用结束清理项目持有的展开缓冲区。不接受调用者构造的 64 字节 `seed || public`，避免错误公钥后缀；不在本适配器持久化或缓存 seed。Go 标准库内部对象/弱缓存和 GC 副本不承诺立即清零。
 - Ed25519 验签不替代 Credential 版本/撤销、时间、Replay、BodyHash、Wallet/Principal Binding 或 API Authorization，也不产生 PrincipalContext。
 
 
 ## 8. 实例初始化意图 v1
 
-这是受系统权限保护的本地初始化输入，由 `InstanceIdentityInitializer.Initialize` 消费；不是普通 Agent API 或未认证的 Owner 注册接口。安装者先选择可信 Owner 公钥，再通过签名证明持有该私钥。操作示例见[节点首次登记](../cli/owner/README.md#节点首次登记)。
+这是受系统权限保护的本地初始化输入，由 `InstanceIdentityInitializer.Initialize` 消费；不是普通 Agent API 或未认证的 Owner 注册接口。安装者先选择可信 Owner 公钥，再通过签名证明持有该私钥。操作示例见[节点首次登记](owner-cli.zh-CN.md#节点首次登记)。
 
 `InstanceInitIntentCodec` 对下列公开 Body 做固定 CBOR 编码，禁止密码或密码 Hash 进入 Body：
 
@@ -187,7 +196,7 @@ Body 放入现有 SignedOwnerCommand 的承诺中：Domain 固定 owner-command/
 
 实例初始化后，受控设备签名服务提供 `DeviceKeyService.Open` 和 `DeviceKeyHandle.SignPeerEnvelope`。这是内部可信服务，不是允许外部请求上传任意封套就获得签名的 HTTP API；业务授权、对端信任、Wallet Binding、Replay 与真实 BodyHash 核对仍属于后续层。
 
-v1 初始 DeviceID 明确为初始 Device Key ID 的 64 字符小写十六进制。它来自实例初始化时已登记的公钥，不能由请求或显示名称指定。签名入口要求 SenderInstanceID、SenderDeviceID、SenderRole、Header.Environment/KeyID/CredentialVersion 与 Handle 的公开 Identity 一致；当前只支持初始凭证版本 1。未来 Credential Repository/轮换不能通过改字段绕过旧 Handle 撤销。
+v1 初始 DeviceID 明确为初始 Device Key ID 的 64 字符小写十六进制。它来自实例初始化时已登记的公钥，不能由请求或显示名称指定。签名入口要求 SenderInstanceID、SenderDeviceID、SenderRole、Header.Environment/KeyID/CredentialVersion 与 Handle 的公开 Identity 一致；初始凭证版本为 1。凭证轮换后，不能通过改写请求字段绕过旧 Handle 的撤销。
 
 解锁时核验两份身份密文；Open 和每次 Peer 签名仅使用 Device seed。Audit seed 不可用此入口签 Peer 消息。普通签名 Hash、Domain 和四类封套字段均保持不变；Handle 不提供原始 Hash/字节签名或 Owner/Agent 签名。
 
@@ -214,7 +223,7 @@ IdentityRepository 提供可信本地登记数据，不把请求携带的公钥�
 只读 PrincipalContext 绑定已验证的身份、签名 Resource/Domain、BodyType/BodyHash、RequestBinding、时间、当前凭证/行 CAS/Agent BindingVersion，并同时携带两个摘要：
 
 ```text
-SigningHash = 既有 Codec.Hash*(Message)
+SigningHash = Codec.Hash*(Message)
 
 ProofHash = SHA-256(
     ASCII("agent-wallet/authenticated-proof/v1") || 0x00 ||
@@ -241,9 +250,9 @@ Principal 具体字段私有、Scope 返回副本，不提供 Claims 构造/反�
 
 ### 12.1 消息与序号作用域
 
-- Agent 主体为 `登记实例 + Wallet + agentId + credentialVersion`；Device 为 `登记实例 + deviceId + credentialVersion`。同主体内 Message ID 跨 Session 唯一。每个新 Session 必须从 1 开始，之后严格 `previous + 1`，乱序/跳号拒绝，不能使用浮点或溢出回绕。
-- Owner 主体为 `实例 + owner 身份 + credentialVersion`，Message ID 跨目标 Wallet 和 Owner/Recovery Domain 唯一。普通 Owner 与 Recovery 共用一条实例命令链，链序号不因 Wallet、Domain 或重启改变。
-- 首个链头来自初始化成功的 `OwnerCommandHash / sequence=1`。新初始化同事务创建链头；v6→v7 只把现存初始回执的准确 Hash 导入一次。普通命令从 2 延续，`previousCommandHash` 必须等于当前链头的 **SigningHash**。不能用 BodyHash/ProofHash，也不能在链头缺失时重建或清零。
+- Agent 主体为 `registryInstanceId + Wallet + agentId + credentialVersion`；Device 为 `registryInstanceId + deviceId + credentialVersion`。同主体内 Message ID 跨 Session 唯一。每个新 Session 必须从 1 开始，之后严格 `previous + 1`，乱序/跳号拒绝，不能使用浮点或溢出回绕。
+- Owner 主体为 `instanceId + ownerIdentity + credentialVersion`，Message ID 跨目标 Wallet 和 Owner/Recovery Domain 唯一。普通 Owner 与 Recovery 共用一条实例命令链，链序号不因 Wallet、Domain 或重启改变。
+- 首个链头来自初始化成功的 `OwnerCommandHash / sequence=1`。初始化事务同时创建链头。普通命令从 2 延续，`previousCommandHash` 必须等于当前链头的 **SigningHash**。不能用 BodyHash/ProofHash，也不能在链头缺失时重建或清零。
 - 最长 15 分钟、签发时间最多超前 30 秒和 `expiry > now` 的固定窗口在事务入口及返回前复查。已过期证明即使原来成功也不再取结果；调用者可在当前身份仍有效时重新签署相同稳定请求，使用合法新消息和下一个序号。
 - 历史记录与序号一并持久化，ReplayGuard 不提供自动清理/TTL 删除或序号重置。第 14 节的凭证轮换负责跨代管理，不能建立新 Owner 版本就重置实例链。
 
@@ -272,7 +281,7 @@ RequestHash = SHA-256(
 2. 若 Message ID 已消费，只有全部身份/证明字段（含完整 ProofHash）与原记录相同，并且幂等记录的 RequestHash、原 OperationID 和成功结果匹配，才返回原结果。不会运行回调或推进任何序号；链头已前进也允许这种结果查询。
 3. 新消息先查当前身份的幂等记录。同 Key 不同稳定 RequestHash 返回 `IDEMPOTENCY_CONFLICT`；同 Key 同摘要取原成功 Operation，但仍须消费本次合法的新序号并记录新证明。
 4. 新业务请求创建 PENDING Operation/幂等映射，检查并消费序号/链头，再在同一事务运行数据库回调、写入公开成功结果。回调只能使用传入的 TxPorts；不能提前签名、广播、发网络请求或自行提交。
-5. 回调失败、panic、最终过期/取消、凭证变化或存储故障使全部写入回滚；提交结果未知返回 `COMMIT_UNKNOWN` 和零结果，不自动重跑。后续重新认证后通过同一幂等身份查询已提交结果，或者在确认未提交时执行。未来外部副作用必须使用同事务 Outbox/幂等工作流。
+5. 回调失败、panic、最终过期/取消、凭证变化或存储故障使全部写入回滚；提交结果未知返回 `COMMIT_UNKNOWN` 和零结果，不自动重跑。后续重新认证后通过同一幂等身份查询已提交结果，或者在确认未提交时执行。外部副作用必须使用同事务 Outbox/幂等工作流。
 
 新消息重放/乱序返回 `REPLAY_DETECTED`；异常或损坏依赖返回稳定错误，原始诊断不外泄。单 Store 同时只允许一个业务事务，竞争者可得到 `TRANSACTION_IN_USE`，不会在内部自动重试回调。这里保证本机数据库事务与正常重启的连续性，不提供整库与链头同时回退到旧快照的检测能力。
 
@@ -280,7 +289,7 @@ RequestHash = SHA-256(
 
 授权入口为 `APIAuthorizer.Authorize(ctx, principal, action, actualResource)`。它只接受 Application 认证器产生的只读 Principal，Action 由可信 Handler/用例固定选择，actualResource 来自实际路由/业务目标，不把请求声明当作权限。匹配固定规则后，在一致只读事务中重新核对当前凭证；成功只返回 nil，没有可序列化许可或可持续复用的授权 Token。
 
-这是 **31 项接口资格白名单**，不表示已经有对应 Handler 或业务 Body DTO。未知 Action 一律拒绝；没有通配符、前缀继承、Owner 自动取得 Agent 权限或运行时可替换矩阵。定义见 [authorization.go](../walletd/internal/domain/identity/authorization.go)。
+下表列出**部分接口授权规则**。具体 Handler 和业务 Body DTO 以实现为准。未知 Action 一律拒绝；没有通配符、前缀继承、Owner 自动取得 Agent 权限或运行时可替换矩阵。定义见 [authorization.go](../walletd/internal/domain/identity/authorization.go)。
 
 | Action | Principal / 签名域 | 目标资源 | 接收节点 |
 | --- | --- | --- | --- |
@@ -293,7 +302,7 @@ RequestHash = SHA-256(
 | peer.pairing.claim | Device / device-envelope | Instance | policy，发送者必须 local |
 | peer.wallet.state、peer.authorization.evaluate | Device / device-envelope | MPC Wallet | policy，发送者必须 local |
 
-Agent 每项要求数据库登记的同名 Scope，精确匹配，例如 transaction.prepare 不包含 transaction.confirm，transaction.confirm.extra 也不匹配。policy 即使登记了 Agent 凭证也不允许 Agent Action；Device 无 Admin 权限，普通 Owner 命令也不能使用 Recovery 域的动作。当前 Recovery 只登记 start 的接口资格，不能据此确认取消、读取 Raw Tx、转账或修改 Owner；后续恢复业务须独立扩展明确的 Action/Body Schema 和最终 Gate。
+Agent 每项要求数据库登记的同名 Scope，精确匹配，例如 transaction.prepare 不包含 transaction.confirm，transaction.confirm.extra 也不匹配。policy 即使登记了 Agent 凭证也不允许 Agent Action；Device 无 Admin 权限，普通 Owner 命令也不能使用 Recovery 域的动作。recovery.start 本身不授权确认取消、读取 Raw Tx、转账或修改 Owner。确认恢复取消还需 recovery.cancel.confirm 的独立授权。
 
 普通 Action 的准确 BodyType 为 `action + ".v1"`。Peer 三项分别固定为 `pairing.claim.v1`、`wallet.state.v1`、`authorization.evaluate.v1`，不能把 Peer Action 命名空间当成可互换 Body。未来业务 Body 必须按该准确标签设计或显式新增/评审规则；金额、Plan、Manifest 或恢复预算字段由具体业务正文定义。
 
@@ -375,7 +384,7 @@ Hash 分别为 `SHA256(ASCII(domain) || CanonicalCBOR(value))`，Domain 固定�
 
 意图依次为旧 S1 的 32 个原始字节、新 S2 的 32 个原始字节、旧 DescriptorHash 的 32 个字节、8 字节大端起始毫秒、8 字节大端截止毫秒和创建任务 ID 的 ASCII 字节。意图摘要为 SHA-256(`agent-wallet/keygen-reauthorize/v1` 的 ASCII 字节 || 单个零字节 || 意图)。双方的外层 Owner 证明分别绑定各自实例、命令链和期限，两端得到相同的意图摘要。S2 的 Descriptor 使用这个摘要作为新 Owner 授权引用。期限至多 10 分钟并受 Owner 命令截止时间约束。
 
-真正的创建服务只在本端已持久隔离旧执行、核清候选与提交、永久提名唯一的 S2 后签发 `mpc.keygen.retired-no-result.v1`。这是定向的 Device PeerEnvelope，BodyHash 为永久提名摘要。提名正文依次为 S1、S2、旧 DescriptorHash 各 32 个原始字节和创建任务 ID 的 ASCII 字节。提名摘要为 SHA-256(`agent-wallet/keygen-retirement/v1` || 单个零字节 || 提名正文)。Owner 上线后为这个提名选择新授权的有效时间窗。Session/请求 ID 为 S1，消息与幂等 ID 为 `retired-` 加 S1，序号为 1。签发时刻不得晚于新 Owner 命令的签发时刻。任一端已启动即按已启动的整次尝试处置。本端 start_allocated 为 false 不影响另一端已消耗的启动许可。永久提名排除新的未启动移交。来源只接受受信创建存储，Admin 请求不接收客户端自报“已回滚”或候选状态。生产当前未装配真实候选处置来源，会拒绝新批准。
+真正的创建服务只在本端已持久隔离旧执行、核清候选与提交、永久提名唯一的 S2 后签发 `mpc.keygen.retired-no-result.v1`。这是定向的 Device PeerEnvelope，BodyHash 为永久提名摘要。提名正文依次为 S1、S2、旧 DescriptorHash 各 32 个原始字节和创建任务 ID 的 ASCII 字节。提名摘要为 SHA-256(`agent-wallet/keygen-retirement/v1` || 单个零字节 || 提名正文)。Owner 上线后为这个提名选择新授权的有效时间窗。Session/请求 ID 为 S1，消息与幂等 ID 为 `retired-` 加 S1，序号为 1。签发时刻不得晚于新 Owner 命令的签发时刻。任一端已启动即按已启动的整次尝试处置。本端 start_allocated 为 false 不影响另一端已消耗的启动许可。永久提名排除新的未启动移交。来源只接受受信创建存储，Admin 请求不接收客户端自报“已回滚”或候选状态。缺少可信的候选处置证据时，节点拒绝新批准。
 
 每端在一笔事务中核对当前 Owner 与绑定、两份处置签名、唯一后继及期限，写入授权、事件和 S2 的 CREATED 记录。S1 原来的 UNKNOWN 或 ABORTED、启动记录及轮次去重历史继续可查。重复命令读取原回执，另一份竞争许可被拒绝。一端已登记而另一端离线时，按原任务核对并保留占用。S2 仍须双方分别完成登记、正常握手与启动许可分配才运行。只丢开场回执且未启动时，继续使用原有的双端 `mpc.opening.stop.v1` 流程。
 
@@ -386,7 +395,7 @@ Hash 分别为 `SHA256(ASCII(domain) || CanonicalCBOR(value))`，Domain 固定�
 <a id="owner-wallet-tasks"></a>
 ## Owner 任务授权与结果查询
 
-双端共享授权要求 A、B 都信任同一把当前 Owner 公钥及其凭证版本。Owner 对一次业务意图签名，按端选择本机 Admin Unix Socket 或已启用的 Owner HTTPS。每端独立核对当前 Owner、环境、设备公钥、角色、Wallet/KeyRef、版本、有效期及原始签名。任务 ID 在该实例永久关联同一份授权，同 ID 改内容返回冲突。A 协调创建，B 独立决定是否参与。[Owner 节点登记](../cli/owner/README.md#节点首次登记) · [本机与 HTTPS 测试](../walletd/internal/bootstrap/composition/owner_https_test.go)
+双端共享授权要求 A、B 都信任同一把当前 Owner 公钥及其凭证版本。Owner 对一次业务意图签名，按端选择本机 Admin Unix Socket 或已启用的 Owner HTTPS。每端独立核对当前 Owner、环境、设备公钥、角色、Wallet/KeyRef、版本、有效期及原始签名。任务 ID 在该实例永久关联同一份授权，同 ID 改内容返回冲突。A 协调创建，B 独立决定是否参与。[Owner 节点登记](owner-cli.zh-CN.md#节点首次登记) · [本机与 HTTPS 测试](../walletd/internal/bootstrap/composition/owner_https_test.go)
 
 单节点管理动作使用规范编码，签名承诺原密文，并支持独立的只读回执查询。Local HD 在 A 创建后取得实际钱包标识。A 支持创建、备份、首次验包和解锁四个密文写动作，以及原操作和钱包快照的只读查询。MPC 复验按 A、B 各自的包和 Config ID 查原操作。[Owner 异机管理 v1 与向量](../protocol/testdata/owner-remote-management-v1/README.md)
 
@@ -404,7 +413,7 @@ Hash 分别为 `SHA256(ASCII(domain) || CanonicalCBOR(value))`，Domain 固定�
 | 6、7 | bstr | 原始规范 PairingAuthorization 和 WalletPeerBinding，后者固定参与方、阈值和前者生成的实例绑定摘要 |
 | 8、9 | uint | 任务开始及到期的 Unix 毫秒时间，窗口最多五分钟 |
 
-正文摘要为 `SHA-256(UTF8(域) || 0x00 || body)`。Owner 使用已登记的 Ed25519 密钥签署现有 OwnerCommand 的规范签名输入。Header 使用 Owner 域及对应任务的 BodyType。基础格式为 `wallet.task.v1`，现行密文创建为 `wallet.task.sealed.v1`。BodyHash 取该格式的域分离摘要，实例 Resource 固定为 A。A、B 的完整设备身份均在正文中。MessageID、RequestID、IdempotencyKey 都取任务 ID，时间与正文相同，Sequence 为 1，PreviousHash 为全零。任务使用独立的持久幂等记录。阶段回执同时承诺正文摘要和完整 SignedOwnerCommand 的 authenticated ProofHash（§11 的算法）；续期时还承诺最新续期命令的签名输入摘要。首次 S1 的 ownerCommandHash 使用原始 ProofHash。两端即使各自收到了合法签名，签署者不同时也无法通过设备确认。原有逐实例管理命令仍使用各自的序号链。由 task 建立的配对不能借旧 PairClaim/Commit 跳过任务证明，任务的已消耗许可也不能通过旧逐实例重签入口更换。已有配对的任务携带原配对声明以便精确核对；授权的开始期限和长期钱包绑定的有效期分别校验。[跨语言样本](../protocol/testdata/owner-task-v1/vectors.json)
+正文摘要为 `SHA-256(UTF8(domain) || 0x00 || body)`。Owner 使用已登记的 Ed25519 密钥签署现有 OwnerCommand 的规范签名输入。Header 使用 Owner 域及对应任务的 BodyType。基础格式为 `wallet.task.v1`，现行密文创建为 `wallet.task.sealed.v1`。BodyHash 取该格式的域分离摘要，实例 Resource 固定为 A。A、B 的完整设备身份均在正文中。MessageID、RequestID、IdempotencyKey 都取任务 ID，时间与正文相同，Sequence 为 1，PreviousHash 为全零。任务使用独立的持久幂等记录。阶段回执同时承诺正文摘要和完整 SignedOwnerCommand 的 authenticated ProofHash（§11 的算法）；续期时还承诺最新续期命令的签名输入摘要。首次 S1 的 ownerCommandHash 使用原始 ProofHash。两端即使各自收到了合法签名，签署者不同时也无法通过设备确认。原有逐实例管理命令仍使用各自的序号链。由 task 建立的配对不能借旧 PairClaim/Commit 跳过任务证明，任务的已消耗许可也不能通过旧逐实例重签入口更换。已有配对的任务携带原配对声明以便精确核对；授权的开始期限和长期钱包绑定的有效期分别校验。[跨语言样本](../protocol/testdata/owner-task-v1/vectors.json)
 
 ### 查询、续期与重签
 
@@ -432,7 +441,7 @@ MPC 的后台策略同步使用 HTTPS。Owner 在 B 安装原签名 Manifest。A
 
 ### Agent 绑定前的交接与正式安装
 
-**绑定交接 v1。** Owner 向 A 提交草稿时须以独立管理动作承诺目标公钥、环境、钱包、清单摘要和期限。A 持久记录原清单。Agent 在 A 的本机入口签署一次性领取挑战，签名覆盖领取用途、A 实例、环境、申请号、Key ID、随机挑战和到期时间。A 使用已核验的 Owner 草稿里的公钥验签，消费挑战后返回对应的规范原文。提交持有证明时，A 重算清单摘要、核对目标与有效期。申请号关联交接记录，证明继续使用既有 `agent.binding.v1` 的 ManifestHash 及消息编号。参见[路由、编码、独立向量和重试语义](../protocol/testdata/agent-challenge-v1/README.md)。[既有证明字段](../protocol/testdata/policy-manifest-v1/README.md#短时-agent-持有证明) · [Owner 与 Agent 绑定示例](../cli/owner/README.md#给-w1-正式绑定-k1)
+**绑定交接 v1。** Owner 向 A 提交草稿时须以独立管理动作承诺目标公钥、环境、钱包、清单摘要和期限。A 持久记录原清单。Agent 在 A 的本机入口签署一次性领取挑战，签名覆盖领取用途、A 实例、环境、申请号、Key ID、随机挑战和到期时间。A 使用已核验的 Owner 草稿里的公钥验签，消费挑战后返回对应的规范原文。提交持有证明时，A 重算清单摘要、核对目标与有效期。申请号关联交接记录，证明继续使用既有 `agent.binding.v1` 的 ManifestHash 及消息编号。参见[路由、编码、独立向量和重试语义](../protocol/testdata/agent-challenge-v1/README.md)。[既有证明字段](../protocol/testdata/policy-manifest-v1/README.md#短时-agent-持有证明) · [Owner 与 Agent 绑定示例](owner-cli.zh-CN.md#给-w1-正式绑定-k1)
 
 **钱包发现 v1。** A 本机 Agent Socket 使用 `POST /v1/agent/discovery:challenge` 和 `POST /v1/agent/discovery:list`。绑定领取、钱包发现与钱包级 AgentRequest 各自核验签名用途。可信、已核实的结果只返回 0 或 1 个钱包，MPC 策略尚待同步时返回可重试状态。[签域、字段、错误与公开投影](../protocol/testdata/agent-challenge-v1/README.md)
 策略同步待核实时，错误可附 `blocked_reason`。A 本次进程曾核实同一钱包和 Agent 公钥的策略时，另附 `last_verified_policy_version`、`last_verified_at_ms`。B 的租约探测失败时，当前状态为 `UNKNOWN`，可附 A 本次进程收到的 B 上次成功观测时间。如果连钱包发现也因策略待同步而暂停，错误可附同一 Agent 对应的 `last_verified_policy_lease_at_ms`。历史信息仅供追溯，付款仍须核实现行授权和租约。
@@ -475,7 +484,7 @@ InputMAC   = HMAC-SHA256(recoveryKey, UTF8("agent-wallet/mpc-wallet-password/v1"
 当前 Owner 管理接口的秘密输入统一用 HPKE 密文。历史签名和上述承诺可在 Unix 或 HTTPS 上随原任务重新投递；接收端用原指纹和 InputMAC 核对解封后的凭证。新创建任务使用 `wallet.task.sealed.v1`。加密上下文及两端的密文样例见[Owner 任务互操作向量](../protocol/testdata/owner-task-v1/README.md)。旧版绑定任务已确认且尚无启动或钱包材料时，可以另签单次受保护 KEYGEN。既有候选、备份和未决 COMMIT 仍归原 CREATE1。
 
 
-<a id="mpc-agent-剩余额度"></a>
+<a id="mpc-agent-remaining-quota"></a>
 
 ### Agent 剩余额度
 
@@ -588,9 +597,9 @@ Agent Socket 提供只返回布尔值的 GET /live。Admin Socket 另提供 /rea
 
 ### 日常取消授权的 Owner 接口
 
-A 的 Owner HTTPS 支持钱包级 `transaction.owner.read.v1` 和 `transaction.nonce-repair.grant.v1`。原计划及 Grant 的读取共用 `GET /v1/admin/transactions/{requestId}`。按既有交易查询正文读计划时使用实例命令序号；返回的 `source_can_cancel: true` 表示来源绑定仍有效，且具备逐笔取消准备与确认权限。A 也允许通过已有原命令证据查询核对钱包级 `transaction.owner.read.v1` 和 `transaction.nonce-repair.grant.v1` 的原签名与命令链位置。独立查询原 Grant 时，正文追加 CBOR 字段 13（Grant ID 文本）及 14（32 字节摘要），新读证明使用 sequence 1 和全零 previous。两种读法均须验证当前 Owner；后者不消费序号或 Grant 次数。[Grant 编码与签名向量](../protocol/testdata/replacement-v1/README.md) · [Owner 签发与状态查询示例](../cli/owner/README.md#为一笔待确认交易签发取消授权)
+A 的 Owner HTTPS 支持钱包级 `transaction.owner.read.v1` 和 `transaction.nonce-repair.grant.v1`。原计划及 Grant 的读取共用 `GET /v1/admin/transactions/{requestId}`。按既有交易查询正文读计划时使用实例命令序号；返回的 `source_can_cancel: true` 表示来源绑定仍有效，且具备逐笔取消准备与确认权限。A 也允许通过已有原命令证据查询核对钱包级 `transaction.owner.read.v1` 和 `transaction.nonce-repair.grant.v1` 的原签名与命令链位置。独立查询原 Grant 时，正文追加 CBOR 字段 13（Grant ID 文本）及 14（32 字节摘要），新读证明使用 sequence 1 和全零 previous。两种读法均须验证当前 Owner；后者不消费序号或 Grant 次数。[Grant 编码与签名向量](../protocol/testdata/replacement-v1/README.md) · [Owner 签发与状态查询示例](owner-cli.zh-CN.md#为一笔待确认交易签发取消授权)
 
-<a id="owner-逐节点钱包换密011"></a>
+<a id="owner-wallet-password-change"></a>
 
 ### Owner 逐节点钱包换密
 
