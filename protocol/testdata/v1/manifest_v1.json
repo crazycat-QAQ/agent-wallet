@@ -1,0 +1,56 @@
+{
+  "suiteVersion": "1",
+  "profile": "RFC8949-length-first/no-float/no-tag/v1",
+  "files": [
+    {
+      "file": "authenticated_proofs_v1.json",
+      "sha256Hex": "430e24c0b8efa37ae24b874f609458452fd6cbaca5a7ffecc261542cb742a4a4",
+      "historical": true
+    },
+    {
+      "file": "body_inputs_v1.json",
+      "sha256Hex": "1e20dd83ef797c8d31377ae36a526325e91902d2d19ecfa71c46be2349a53a1b",
+      "historical": false
+    },
+    {
+      "file": "canonical_messages_v1.json",
+      "sha256Hex": "58afaeabc4fd650e81b99c3135ec3871dca52c60a3570cef6220473a52af72f5",
+      "historical": true
+    },
+    {
+      "file": "credential_rotation_v1.json",
+      "sha256Hex": "b0fa019950397e707f887642d59ca4abd09c719c058e3104dedbbcf1312b6067",
+      "historical": true
+    },
+    {
+      "file": "ed25519_v1.json",
+      "sha256Hex": "0c720e436eb21a9ac793f2ce4ae1a6a281c8be1023c7eab4bc0e3f55383d1441",
+      "historical": true
+    },
+    {
+      "file": "instance_init_v1.json",
+      "sha256Hex": "e3bf8efb9aba8636819eba68bdc1729be861108d96f45e906bdcdd1ed9875f7a",
+      "historical": true
+    },
+    {
+      "file": "rejection_vectors_v1.json",
+      "sha256Hex": "0041fea5802ba0e9d2d075987cd0ca9b0a338e3da73fe0ead70bbf7114705dd5",
+      "historical": false
+    },
+    {
+      "file": "replay_bindings_v1.json",
+      "sha256Hex": "079fe29995a1af32ba64ec30bce92c9610b093e281c954a43b0143de4fb2ca9a",
+      "historical": true
+    }
+  ],
+  "messageKinds": [
+    "agent",
+    "owner",
+    "recovery",
+    "peer"
+  ],
+  "signatureMode": "pure Ed25519 over the 32 raw SigningHash bytes; not Ed25519ph/ctx",
+  "signingHashRule": "SHA-256(ASCII(domain) || canonicalMessageBytes)",
+  "proofHashRule": "SHA-256(ASCII(agent-wallet/authenticated-proof/v1) || NUL || ASCII(domain) || NUL || canonicalSignedEnvelopeBytes)",
+  "keyIdRule": "SHA-256(ASCII(agent-wallet/ed25519-key-id/v1) || NUL || publicKeyBytes)"
+}

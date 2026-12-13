@@ -1,0 +1,10 @@
+{
+  "schema": "walletd/evm-interop-manifest/v1",
+  "files": {
+    "vectors.json": "02f8dc3167209a98e431c0ac0c3f0dbc01278a2c4cb336d8edc22d9d7e47782e",
+    "reference/package.json": "18f58640d2469373d192c5d3ac917e28fed9e648ed94bd28665ceb139aa9d997",
+    "reference/package-lock.json": "b1469235eb5874bd2316308a2a0bf8525443b67c34e1041fa4ffb256ac9ac6e2",
+    "reference_verify.mjs": "d63d051e5f8a629342deb116c923fc3e08fba43b7918cd539579f20d7e0a1f19",
+    "reference_verify.py": "d1ef3ad395ac9cac6da82d8d9f9f73e4a26b8fe60bf185e9b65b6a3c3eb3936c"
+  }
+}

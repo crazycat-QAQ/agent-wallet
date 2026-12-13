@@ -1,0 +1,155 @@
+{
+  "schema": "agent-wallet/peer-control-v1",
+  "source": "Independent Python definite CBOR and hashlib; public RFC 8032 device keys; no private material or authority claims",
+  "vectors": [
+    {
+      "name": "certificate-issue",
+      "kind": "command",
+      "input": {
+        "1": "agent-wallet/peer-control/v1",
+        "2": 1,
+        "3": "certificate.issue",
+        "4": "test",
+        "5": "local-a",
+        "6": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "7": "issue-certificate",
+        "8": "",
+        "9": 1,
+        "10": "",
+        "11": {
+          "$bytes": ""
+        },
+        "12": {
+          "$bytes": ""
+        }
+      },
+      "wire_hex": "ac01781c6167656e742d77616c6c65742f706565722d636f6e74726f6c2f76310201037163657274696669636174652e697373756504647465737405676c6f63616c2d6106784061616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161077169737375652d6365727469666963617465086009010a600b400c40",
+      "hash_hex": "56bd496c6be53f7122fecb67c859dc160fdaae8a111f846fda0db3ee43154633"
+    },
+    {
+      "name": "policy-sync",
+      "kind": "command",
+      "input": {
+        "1": "agent-wallet/peer-control/v1",
+        "2": 1,
+        "3": "policy.sync",
+        "4": "test",
+        "5": "local-a",
+        "6": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "7": "sync-policy-v2",
+        "8": "wallet-one",
+        "9": 2,
+        "10": "policy",
+        "11": {
+          "$bytes": ""
+        },
+        "12": {
+          "$bytes": ""
+        }
+      },
+      "wire_hex": "ac01781c6167656e742d77616c6c65742f706565722d636f6e74726f6c2f76310201036b706f6c6963792e73796e6304647465737405676c6f63616c2d6106784061616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161076e73796e632d706f6c6963792d7632086a77616c6c65742d6f6e6509020a66706f6c6963790b400c40",
+      "hash_hex": "8b857e70254174e6c61345e795831fe7832313fdfa62470e9f7ba245ebb7b005"
+    },
+    {
+      "name": "instance-committing",
+      "kind": "record",
+      "input": {
+        "1": "agent-wallet/peer-control-record/v1",
+        "2": 1,
+        "3": "local-a",
+        "4": "test",
+        "5": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "6": "INSTANCE_BINDING",
+        "7": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "8": 1,
+        "9": {
+          "$bytes": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "10": "COMMITTING",
+        "11": {
+          "$bytes": "7b227075626c6963223a747275657d"
+        },
+        "12": {
+          "$bytes": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "13": 1700000001000
+      },
+      "wire_hex": "ad0178236167656e742d77616c6c65742f706565722d636f6e74726f6c2d7265636f72642f7631020103676c6f63616c2d61046474657374057840616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161610670494e5354414e43455f42494e44494e4707784061616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161080109582000000000000000000000000000000000000000000000000000000000000000000a6a434f4d4d495454494e470b4f7b227075626c6963223a747275657d0c582011111111111111111111111111111111111111111111111111111111111111110d1b0000018bcfe56be8",
+      "hash_hex": "d4cc291c4dcd1c651ae24cd505b100584182f6330d7ef3b6a0d5e8ced5b2326e"
+    },
+    {
+      "name": "instance-active",
+      "kind": "record",
+      "input": {
+        "1": "agent-wallet/peer-control-record/v1",
+        "2": 1,
+        "3": "local-a",
+        "4": "test",
+        "5": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "6": "INSTANCE_BINDING",
+        "7": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "8": 2,
+        "9": {
+          "$bytes": "d4cc291c4dcd1c651ae24cd505b100584182f6330d7ef3b6a0d5e8ced5b2326e"
+        },
+        "10": "ACTIVE",
+        "11": {
+          "$bytes": "7b227075626c6963223a747275657d"
+        },
+        "12": {
+          "$bytes": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "13": 1700000002000
+      },
+      "wire_hex": "ad0178236167656e742d77616c6c65742f706565722d636f6e74726f6c2d7265636f72642f7631020103676c6f63616c2d61046474657374057840616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161610670494e5354414e43455f42494e44494e47077840616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161610802095820d4cc291c4dcd1c651ae24cd505b100584182f6330d7ef3b6a0d5e8ced5b2326e0a664143544956450b4f7b227075626c6963223a747275657d0c582022222222222222222222222222222222222222222222222222222222222222220d1b0000018bcfe56fd0",
+      "hash_hex": "54eb502fe0f56deb7f4b60fa9fc73188bf83724be59fd602a56120a5c87944fe"
+    },
+    {
+      "name": "local-tls-statement",
+      "kind": "certificate",
+      "input": {
+        "1": "agent-wallet/peer-certificate/v1",
+        "2": 1,
+        "3": "test",
+        "4": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "5": {
+          "1": "local-a",
+          "2": "local-device",
+          "3": "local",
+          "4": {
+            "$bytes": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+          },
+          "5": {
+            "$bytes": "9f9bb03b7251bc63c90c9cb3ef8304474fc69b28273b0becc10587de8b7d5ab1"
+          },
+          "6": 1
+        },
+        "6": {
+          "1": "policy-b",
+          "2": "policy-device",
+          "3": "policy",
+          "4": {
+            "$bytes": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
+          },
+          "5": {
+            "$bytes": "df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c1"
+          },
+          "6": 1
+        },
+        "7": "local-a",
+        "8": {
+          "$bytes": "29a19780083f11d98d846bd6068dd537963a844dc1e44e517ceb02b189cab073"
+        },
+        "9": {
+          "$bytes": "3333333333333333333333333333333333333333333333333333333333333333"
+        },
+        "10": "certificate-serial-one",
+        "11": 1,
+        "12": 1700000000000,
+        "13": 1700086400000
+      },
+      "wire_hex": "ad0178206167656e742d77616c6c65742f706565722d63657274696669636174652f763102010364746573740478406161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616105a601676c6f63616c2d61026c6c6f63616c2d64657669636503656c6f63616c045820d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a0558209f9bb03b7251bc63c90c9cb3ef8304474fc69b28273b0becc10587de8b7d5ab1060106a60168706f6c6963792d62026d706f6c6963792d6465766963650366706f6c6963790458203d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c055820df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c1060107676c6f63616c2d6108582029a19780083f11d98d846bd6068dd537963a844dc1e44e517ceb02b189cab07309582033333333333333333333333333333333333333333333333333333333333333330a7663657274696669636174652d73657269616c2d6f6e650b010c1b0000018bcfe568000d1b0000018bd50bc400",
+      "hash_hex": "17e5443db55dc510f3f0af52f621c6eff1dfde5573f724812eb81ffec71ea39b"
+    }
+  ]
+}

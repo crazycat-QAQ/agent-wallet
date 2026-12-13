@@ -1,0 +1,24 @@
+{
+  "name": "agent-wallet-workspace",
+  "private": true,
+  "workspaces": [
+    "agent",
+    "owner"
+  ],
+  "packageManager": "npm@10.5.0",
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "test": "npm run build && npm test --workspaces"
+  },
+  "devDependencies": {
+    "@types/node": "24.0.12",
+    "esbuild": "0.28.2",
+    "ethers": "6.17.0",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "ethers": {
+      "ws": "8.23.0"
+    }
+  }
+}

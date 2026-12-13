@@ -1,0 +1,38 @@
+[
+  {
+    "instanceId": "instance-1",
+    "operationId": "init-1",
+    "nodeRole": "local",
+    "environment": "test",
+    "ownerPublicKey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    "cborHex": "a70101026a696e7374616e63652d310366696e69742d3104656c6f63616c056474657374065820d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a0701",
+    "hashHex": "915bfbc3ce15eb5da400b676f862b7ba51bf6eaa7ca6d3cb5517791beff09f7c"
+  },
+  {
+    "instanceId": "instance-1",
+    "operationId": "init-1",
+    "nodeRole": "local",
+    "environment": "production",
+    "ownerPublicKey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    "cborHex": "a70101026a696e7374616e63652d310366696e69742d3104656c6f63616c056a70726f64756374696f6e065820d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a0701",
+    "hashHex": "d631cd2bd9f062bf1f7767c070821c64e72286cd55986c937e81cb3a138f99b8"
+  },
+  {
+    "instanceId": "instance-1",
+    "operationId": "init-1",
+    "nodeRole": "policy",
+    "environment": "test",
+    "ownerPublicKey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    "cborHex": "a70101026a696e7374616e63652d310366696e69742d310466706f6c696379056474657374065820d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a0701",
+    "hashHex": "6627eda90a2a9dddb3c141f858f09d9cb6eb67058744baca562876966383cf28"
+  },
+  {
+    "instanceId": "instance-1",
+    "operationId": "init-1",
+    "nodeRole": "policy",
+    "environment": "production",
+    "ownerPublicKey": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    "cborHex": "a70101026a696e7374616e63652d310366696e69742d310466706f6c696379056a70726f64756374696f6e065820d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a0701",
+    "hashHex": "ff46a9699ccb96810e4b2db28522d7ffff69ac00d72251afe3b034d82588e517"
+  }
+]

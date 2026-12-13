@@ -1,0 +1,207 @@
+[
+  {
+    "name": "verified-empty",
+    "ok": true,
+    "response": {
+      "version": 1,
+      "environment": "test",
+      "instance_id": "A",
+      "key_id": "df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c1",
+      "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "observed_at": 1700000000001,
+      "wallets": []
+    }
+  },
+  {
+    "name": "bound-W1",
+    "ok": true,
+    "response": {
+      "version": 1,
+      "environment": "test",
+      "instance_id": "A",
+      "key_id": "df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c1",
+      "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "observed_at": 1700000000001,
+      "wallets": [
+        {
+          "wallet_id": "W1",
+          "mode": "mpc_2of2",
+          "agent_id": "agent-1",
+          "credential_version": "1",
+          "binding_version": "1",
+          "policy_version": "1",
+          "actions": [
+            "address.derive",
+            "wallet.read"
+          ],
+          "chains": [
+            {
+              "namespace": "eip155",
+              "chain_id": "8453",
+              "profile_id": "evm/eip1559/v1",
+              "rules_version": 1,
+              "fee_contract": "additive-rollup/estimate/v1",
+              "native_unit": {
+                "decimals": 18,
+                "version": "1"
+              },
+              "tokens": [
+                {
+                  "contract": "0x1111111111111111111111111111111111111111",
+                  "unit": {
+                    "decimals": 6,
+                    "version": "1"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "multiple-wallets",
+    "ok": false,
+    "response": {
+      "version": 1,
+      "environment": "test",
+      "instance_id": "A",
+      "key_id": "df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c1",
+      "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "observed_at": 1700000000001,
+      "wallets": [
+        {
+          "wallet_id": "W1",
+          "mode": "mpc_2of2",
+          "agent_id": "agent-1",
+          "credential_version": "1",
+          "binding_version": "1",
+          "policy_version": "1",
+          "actions": [
+            "address.derive",
+            "wallet.read"
+          ],
+          "chains": [
+            {
+              "namespace": "eip155",
+              "chain_id": "8453",
+              "profile_id": "evm/eip1559/v1",
+              "rules_version": 1,
+              "fee_contract": "additive-rollup/estimate/v1",
+              "native_unit": {
+                "decimals": 18,
+                "version": "1"
+              },
+              "tokens": [
+                {
+                  "contract": "0x1111111111111111111111111111111111111111",
+                  "unit": {
+                    "decimals": 6,
+                    "version": "1"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "wallet_id": "W2",
+          "mode": "mpc_2of2",
+          "agent_id": "agent-1",
+          "credential_version": "1",
+          "binding_version": "1",
+          "policy_version": "1",
+          "actions": [
+            "address.derive",
+            "wallet.read"
+          ],
+          "chains": [
+            {
+              "namespace": "eip155",
+              "chain_id": "8453",
+              "profile_id": "evm/eip1559/v1",
+              "rules_version": 1,
+              "fee_contract": "additive-rollup/estimate/v1",
+              "native_unit": {
+                "decimals": 18,
+                "version": "1"
+              },
+              "tokens": [
+                {
+                  "contract": "0x1111111111111111111111111111111111111111",
+                  "unit": {
+                    "decimals": 6,
+                    "version": "1"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "wrong-instance",
+    "ok": false,
+    "response": {
+      "version": 1,
+      "environment": "test",
+      "instance_id": "B",
+      "key_id": "df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c1",
+      "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "observed_at": 1700000000001,
+      "wallets": []
+    }
+  },
+  {
+    "name": "private-field",
+    "ok": false,
+    "response": {
+      "version": 1,
+      "environment": "test",
+      "instance_id": "A",
+      "key_id": "df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c1",
+      "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "observed_at": 1700000000001,
+      "wallets": [
+        {
+          "wallet_id": "W1",
+          "mode": "mpc_2of2",
+          "agent_id": "agent-1",
+          "credential_version": "1",
+          "binding_version": "1",
+          "policy_version": "1",
+          "actions": [
+            "address.derive",
+            "wallet.read"
+          ],
+          "chains": [
+            {
+              "namespace": "eip155",
+              "chain_id": "8453",
+              "profile_id": "evm/eip1559/v1",
+              "rules_version": 1,
+              "fee_contract": "additive-rollup/estimate/v1",
+              "native_unit": {
+                "decimals": 18,
+                "version": "1"
+              },
+              "tokens": [
+                {
+                  "contract": "0x1111111111111111111111111111111111111111",
+                  "unit": {
+                    "decimals": 6,
+                    "version": "1"
+                  }
+                }
+              ]
+            }
+          ],
+          "key_ref": "internal"
+        }
+      ]
+    }
+  }
+]

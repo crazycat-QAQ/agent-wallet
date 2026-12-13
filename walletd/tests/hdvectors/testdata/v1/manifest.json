@@ -1,0 +1,72 @@
+{
+  "suite_version": 1,
+  "bip39_passphrase": "TREZOR",
+  "bip39_languages": 10,
+  "bip39_vectors_per_language": 24,
+  "bip32_derivation_vectors": 4,
+  "bip32_derivation_nodes": 17,
+  "bip32_invalid_encodings": 16,
+  "sources": {
+    "trezor": {
+      "repository": "https://github.com/trezor/python-mnemonic",
+      "revision": "d4b106cdec196202d44628026fcb8fedc8ea50c1",
+      "tag": "v0.21"
+    },
+    "bips": {
+      "repository": "https://github.com/bitcoin/bips",
+      "revision": "c0644a054fd1568ecbfc9c2b656ad5200b16ff74"
+    }
+  },
+  "files": [
+    {
+      "path": "upstream/trezor-vectors.json",
+      "sha256": "8c3ab1d246ee95f5885751622fbfbc75ddb419a401335ff11300ee027b45b08e",
+      "bytes": 125855,
+      "source": "trezor",
+      "source_path": "vectors.json",
+      "source_url": "https://github.com/trezor/python-mnemonic/blob/d4b106cdec196202d44628026fcb8fedc8ea50c1/vectors.json",
+      "license": "MIT",
+      "role": "verbatim"
+    },
+    {
+      "path": "upstream/english.txt",
+      "sha256": "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda",
+      "bytes": 13116,
+      "source": "trezor",
+      "source_path": "src/mnemonic/wordlist/english.txt",
+      "source_url": "https://github.com/trezor/python-mnemonic/blob/d4b106cdec196202d44628026fcb8fedc8ea50c1/src/mnemonic/wordlist/english.txt",
+      "license": "MIT",
+      "role": "verbatim"
+    },
+    {
+      "path": "upstream/trezor-LICENSE",
+      "sha256": "d5e3c7c62a84e80073201e2f6e5130e9e6804fa05f8ac4f8b26a13c7d3969697",
+      "bytes": 1084,
+      "source": "trezor",
+      "source_path": "LICENSE",
+      "source_url": "https://github.com/trezor/python-mnemonic/blob/d4b106cdec196202d44628026fcb8fedc8ea50c1/LICENSE",
+      "license": "MIT",
+      "role": "verbatim"
+    },
+    {
+      "path": "upstream/bip-0032.mediawiki",
+      "sha256": "e5e00a8289db2f681052cf24a745320afc225e66b25d1e489a7c884d2fc7f11f",
+      "bytes": 28032,
+      "source": "bips",
+      "source_path": "bip-0032.mediawiki",
+      "source_url": "https://github.com/bitcoin/bips/blob/c0644a054fd1568ecbfc9c2b656ad5200b16ff74/bip-0032.mediawiki",
+      "license": "BSD-2-Clause",
+      "role": "verbatim"
+    },
+    {
+      "path": "bip32_vectors.json",
+      "sha256": "3398dd598c422e2c2763b97d820968b3b164b3e685713e51aced52934addb70c",
+      "bytes": 9690,
+      "source": "bips",
+      "source_path": "bip-0032.mediawiki",
+      "source_url": "https://github.com/bitcoin/bips/blob/c0644a054fd1568ecbfc9c2b656ad5200b16ff74/bip-0032.mediawiki",
+      "license": "BSD-2-Clause",
+      "role": "test-vector-extraction"
+    }
+  ]
+}

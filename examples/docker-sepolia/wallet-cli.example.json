@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "agentHttps": {
+    "url": "https://127.0.0.1:9445",
+    "caFile": "/absolute/path/server-ca.pem",
+    "certificateFile": "/absolute/path/client.pem",
+    "privateKeyFile": "/absolute/path/client.key"
+  },
+  "defaults": {
+    "chain": "sepolia"
+  },
+  "chains": {
+    "sepolia": {
+      "chainId": "11155111",
+      "rpcUrl": "https://replace-rpc.example.invalid"
+    }
+  }
+}

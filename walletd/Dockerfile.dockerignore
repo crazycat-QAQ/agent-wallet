@@ -1,0 +1,14 @@
+**
+!LICENSE
+!walletd/
+!walletd/go.mod
+!walletd/go.sum
+!walletd/THIRD_PARTY_NOTICES.md
+!walletd/cmd/
+!walletd/cmd/**
+!walletd/internal/
+!walletd/internal/**
+!walletd/migrations/
+!walletd/migrations/**
+**/*_test.go
+**/testdata/**

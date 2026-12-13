@@ -1,0 +1,86 @@
+{
+  "schema": "walletd/eip1559-payload/v1",
+  "vectors": [
+    {
+      "name": "plan:native",
+      "assemblyVector": "plan:native",
+      "expectedTxHash": "0x0fa4177721b4a3c512514a051ae8d53ad9325b49df2d5ebcd96b1ce426aebba3",
+      "alternateTxHash": "0x7b8757e681582fcf6d680554bee4a11b8df843d4a169a918917e909e04182621"
+    },
+    {
+      "name": "plan:erc20",
+      "assemblyVector": "plan:erc20",
+      "expectedTxHash": "0x36861f6906a8ef54ee70d467c36fad18adfb513ec407ead101433941b34a0ffd"
+    },
+    {
+      "name": "plan:trusted",
+      "assemblyVector": "plan:trusted",
+      "expectedTxHash": "0x65f06cb7501a2423303a4916e361cf28dc361685cb6e50d387481dd200851ae2"
+    },
+    {
+      "name": "plan:trusted-empty",
+      "assemblyVector": "plan:trusted-empty",
+      "expectedTxHash": "0xc809718e41f7ac02101597fb3054a2ab45f90f38de25714a9258f35a86634e5c"
+    },
+    {
+      "name": "plan:trusted-short",
+      "assemblyVector": "plan:trusted-short",
+      "expectedTxHash": "0x9563aabd7443c0ebb75add9240e33cf10f4c690bedfb08602740f00b44426c0c"
+    },
+    {
+      "name": "plan:uint256-and-nonce-boundaries",
+      "assemblyVector": "plan:uint256-and-nonce-boundaries",
+      "expectedTxHash": "0x40733f765887030ebe72e714fbe5a02c58f78affb23f2cb2695a1e5dee84697c"
+    },
+    {
+      "name": "explicit-zeros",
+      "assemblyVector": "explicit-zeros",
+      "expectedTxHash": "0xdfed26bcd7d76588dc28a622cc51fcae07e8e553f784d1b476aa1ae7fcf8281e"
+    },
+    {
+      "name": "chain-and-nonce-above-64-and-53-bits",
+      "assemblyVector": "chain-and-nonce-above-64-and-53-bits",
+      "expectedTxHash": "0x85b286a2550a85647dbb19f34f9a389edae242fd8d1470ccb598b7bd63ed8c5d"
+    },
+    {
+      "name": "largest-fee-without-outlay-overflow",
+      "assemblyVector": "largest-fee-without-outlay-overflow",
+      "expectedTxHash": "0x1d4b22e7dfc6fae696770053b53343f0e57509b912e0e4e151c413074b1c9b38"
+    },
+    {
+      "name": "trusted-data-55",
+      "assemblyVector": "trusted-data-55",
+      "expectedTxHash": "0x69eaa9165266b78ddb21906c6dd31a276e4c23edca18719d4d93ce6ca30d7078"
+    },
+    {
+      "name": "trusted-data-56",
+      "assemblyVector": "trusted-data-56",
+      "expectedTxHash": "0x57510eb60b54871726f69cbe3d1b390f900f6e6e978f7f28e09c756f41864b3c"
+    },
+    {
+      "name": "trusted-single-byte-01",
+      "assemblyVector": "trusted-single-byte-01",
+      "expectedTxHash": "0xccd6e399091c413c7c7ee6841b3c8083fde3552b2fbf5a0bd37cf1f40cb6c849"
+    },
+    {
+      "name": "trusted-single-byte-80",
+      "assemblyVector": "trusted-single-byte-80",
+      "expectedTxHash": "0x6f57492cfe65b5726c61e7ffaa291b25cbf1fb692891c740cc2f6ac7b537bea9"
+    },
+    {
+      "name": "maximum-data",
+      "assemblyVector": "maximum-data",
+      "expectedTxHash": "0x2aeb73ae73a7b16264a7ab2eae29c8f1124b78416361dc1c1723264bc14d9b46"
+    },
+    {
+      "name": "leading-zero-r-s-one",
+      "assemblyVector": "leading-zero-r-s-one",
+      "expectedTxHash": "0x62ed19a8852436fd756d5eee6e22c2cf1b96dc5ac021ac9c75fcdf4064a7140a"
+    },
+    {
+      "name": "s-half-order",
+      "assemblyVector": "s-half-order",
+      "expectedTxHash": "0x034ceb4ac7299cfa777221f2bca5e94f3a9bbd63fa813bdee94f1d4ff006a622"
+    }
+  ]
+}

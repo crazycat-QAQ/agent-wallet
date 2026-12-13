@@ -1,0 +1,23 @@
+{
+  "node_role": "local",
+  "instance_id": "local-01",
+  "environment": "test",
+  "data_directory": "/var/lib/agent-wallet/local",
+  "development_mode": false,
+  "ai_uid": 1001,
+  "log_level": "info",
+  "evm_rpc_profiles": [
+    {
+      "chain_id": "1",
+      "endpoint": "https://rpc.example.invalid/owner-configured-path",
+      "allow_loopback_http": false,
+      "request_timeout": "5s",
+      "query_timeout": "30s",
+      "max_response_bytes": 8388608,
+      "max_scan_blocks": 64,
+      "max_block_transactions": 4096,
+      "finality": "finalized",
+      "confirmations": 0
+    }
+  ]
+}

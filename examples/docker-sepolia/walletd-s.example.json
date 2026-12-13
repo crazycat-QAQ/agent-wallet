@@ -1,0 +1,12 @@
+{
+  "node_role": "backup",
+  "instance_id": "S",
+  "environment": "sepolia",
+  "development_mode": false,
+  "ai_uid": 1001,
+  "log_level": "info",
+  "data_directory": "/var/lib/walletd",
+  "owner_https_listen_address": "0.0.0.0:9444",
+  "owner_https_certificate_file": "/etc/walletd/server.pem",
+  "owner_https_private_key_file": "/etc/walletd/server.key"
+}

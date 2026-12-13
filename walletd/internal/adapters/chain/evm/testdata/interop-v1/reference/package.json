@@ -1,0 +1,9 @@
+{
+  "name": "walletd-evm-interop-reference",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Test-only offline EVM reference tool; never a production wallet dependency",
+  "dependencies": { "ethers": "6.17.0" },
+  "overrides": { "ethers": { "ws": "8.23.0" } }
+}

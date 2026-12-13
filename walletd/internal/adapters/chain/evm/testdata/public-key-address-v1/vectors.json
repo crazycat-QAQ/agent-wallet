@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "vectors": [
+    {
+      "name": "geth-v1.17.7",
+      "compressedHex": "037db227d7094ce215c3a0f57e1bcc732551fe351f94249471934567e0f5dc1bf7",
+      "uncompressedHex": "047db227d7094ce215c3a0f57e1bcc732551fe351f94249471934567e0f5dc1bf795962b8cccb87a2eb56b29fbe37d614e2f4c3c45b789ae4f1f51f4cb21972ffd",
+      "address": "0x970e8128ab834e8eac17ab8e3812f010678cf791"
+    },
+    {
+      "name": "ethereum-tests-cow",
+      "compressedHex": "030947751e3022ecf3016be03ec77ab0ce3c2662b4843898cb068d74f698ccc8ad",
+      "uncompressedHex": "040947751e3022ecf3016be03ec77ab0ce3c2662b4843898cb068d74f698ccc8ad75aa17564ae80a20bb044ee7a6d903e8e8df624b089c95d66a0570f051e5a05b",
+      "address": "0xcd2a3d9f938e13cd947ec05abc7fe734df8dd826"
+    },
+    {
+      "name": "ethereum-tests-horse",
+      "compressedHex": "0256ac064d40c65d7b86f11598c448aa6c4a2d18cf9adf5f4159c84ce78679bdfc",
+      "uncompressedHex": "0456ac064d40c65d7b86f11598c448aa6c4a2d18cf9adf5f4159c84ce78679bdfc09538df244cffbcb71f5ac4cd71292b1d4074c25bc4134264a8ebd5396ba3e2c",
+      "address": "0x13978aee95f38490e9769c39b2773ed763d9cd5f"
+    },
+    {
+      "name": "generator",
+      "compressedHex": "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "uncompressedHex": "0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8",
+      "address": "0x7e5f4552091a69125d5dfcb7b8c2659029395bdf"
+    },
+    {
+      "name": "negated-generator",
+      "compressedHex": "0379be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+      "uncompressedHex": "0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798b7c52588d95c3b9aa25b0403f1eef75702e84bb7597aabe663b82f6f04ef2777",
+      "address": "0x80c0dbf239224071c59dd8970ab9d542e3414ab2"
+    },
+    {
+      "name": "bip32-2:m/0",
+      "compressedHex": "02fc9e5af0ac8d9b3cecfe2a888e2117ba3d089d8585886c9c826b6b22a98d12ea",
+      "uncompressedHex": "04fc9e5af0ac8d9b3cecfe2a888e2117ba3d089d8585886c9c826b6b22a98d12ea67a50538b6f7d8b5f7a1cc657efd267cde8cc1d8c0451d1340a0fb3642777544",
+      "address": "0xabbcd4471a0b6e76a2f6fdc44008fe53831e208e",
+      "seedHex": "fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542",
+      "path": "m/0",
+      "rootPublicKeyHex": "03cbcaa9c98c877a26977d00825c956a238e8dddfbd322cce4f74b0b5bd6ace4a7",
+      "rootChainCodeHex": "60499f801b896d83179a4374aeb7822aaeaceaa0db1f85ee3e904c4defbd9689"
+    },
+    {
+      "name": "bip32-2:m/0/2147483647'/1",
+      "compressedHex": "03a7d1d856deb74c508e05031f9895dab54626251b3806e16b4bd12e781a7df5b9",
+      "uncompressedHex": "04a7d1d856deb74c508e05031f9895dab54626251b3806e16b4bd12e781a7df5b9105b3150817d235e80ea17914dc9d6f542b1c5f4b16d8d98fe3c94fc0a67de89",
+      "address": "0x3f2e8905488f795ebc84a39560d133971ccf9b50",
+      "seedHex": "fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542",
+      "path": "m/0/2147483647'/1",
+      "rootPublicKeyHex": "03cbcaa9c98c877a26977d00825c956a238e8dddfbd322cce4f74b0b5bd6ace4a7",
+      "rootChainCodeHex": "60499f801b896d83179a4374aeb7822aaeaceaa0db1f85ee3e904c4defbd9689"
+    },
+    {
+      "name": "bip32-2:m/44'/60'/0'/0/0",
+      "compressedHex": "024c8f4044470bd42b81a8b233e2f954b63f4ee2c32c8d44288b44188754e2042e",
+      "uncompressedHex": "044c8f4044470bd42b81a8b233e2f954b63f4ee2c32c8d44288b44188754e2042e24e41ed05c2e8778b84e7cf6d947ffc0b8e2a92e9a6fb5bd76a3359a1bacfbc2",
+      "address": "0xbbec2620cb01adae3f96e1fa39f997f06bfb7ca0",
+      "seedHex": "fffcf9f6f3f0edeae7e4e1dedbd8d5d2cfccc9c6c3c0bdbab7b4b1aeaba8a5a29f9c999693908d8a8784817e7b7875726f6c696663605d5a5754514e4b484542",
+      "path": "m/44'/60'/0'/0/0",
+      "rootPublicKeyHex": "03cbcaa9c98c877a26977d00825c956a238e8dddfbd322cce4f74b0b5bd6ace4a7",
+      "rootChainCodeHex": "60499f801b896d83179a4374aeb7822aaeaceaa0db1f85ee3e904c4defbd9689"
+    }
+  ]
+}

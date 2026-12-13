@@ -1,0 +1,133 @@
+{
+  "formatVersion": "1",
+  "vectors": [
+    {
+      "name": "init-local-test",
+      "kind": "init",
+      "expectedFile": "instance_init_v1.json",
+      "expectedIndex": "0",
+      "input": {
+        "instanceId": "instance-1",
+        "operationId": "init-1",
+        "nodeRole": "local",
+        "environment": "test",
+        "ownerPublicKeyHex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+      }
+    },
+    {
+      "name": "init-local-production",
+      "kind": "init",
+      "expectedFile": "instance_init_v1.json",
+      "expectedIndex": "1",
+      "input": {
+        "instanceId": "instance-1",
+        "operationId": "init-1",
+        "nodeRole": "local",
+        "environment": "production",
+        "ownerPublicKeyHex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+      }
+    },
+    {
+      "name": "init-policy-test",
+      "kind": "init",
+      "expectedFile": "instance_init_v1.json",
+      "expectedIndex": "2",
+      "input": {
+        "instanceId": "instance-1",
+        "operationId": "init-1",
+        "nodeRole": "policy",
+        "environment": "test",
+        "ownerPublicKeyHex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+      }
+    },
+    {
+      "name": "init-policy-production",
+      "kind": "init",
+      "expectedFile": "instance_init_v1.json",
+      "expectedIndex": "3",
+      "input": {
+        "instanceId": "instance-1",
+        "operationId": "init-1",
+        "nodeRole": "policy",
+        "environment": "production",
+        "ownerPublicKeyHex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+      }
+    },
+    {
+      "name": "rotation-owner",
+      "kind": "owner",
+      "expectedFile": "credential_rotation_v1.json",
+      "expectedIndex": "0",
+      "input": {
+        "instanceId": "instance-1",
+        "operationId": "rotate-1",
+        "expectedCredentialVersion": "2",
+        "expectedRecordVersion": "3",
+        "publicKeyHex": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
+      }
+    },
+    {
+      "name": "rotation-agent",
+      "kind": "agent",
+      "expectedFile": "credential_rotation_v1.json",
+      "expectedIndex": "1",
+      "input": {
+        "instanceId": "instance-1",
+        "operationId": "rotate-1",
+        "expectedCredentialVersion": "2",
+        "expectedRecordVersion": "3",
+        "walletId": "a",
+        "agentId": "agent-a",
+        "expectedBindingVersion": "5",
+        "publicKeyHex": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+        "scopes": [
+          "transaction.prepare",
+          "wallet.read"
+        ]
+      }
+    },
+    {
+      "name": "rotation-device",
+      "kind": "device",
+      "expectedFile": "credential_rotation_v1.json",
+      "expectedIndex": "2",
+      "input": {
+        "instanceId": "instance-1",
+        "operationId": "rotate-1",
+        "expectedCredentialVersion": "2",
+        "expectedRecordVersion": "3",
+        "deviceId": "device-a"
+      }
+    },
+    {
+      "name": "rotation-statement",
+      "kind": "statement",
+      "expectedFile": "credential_rotation_v1.json",
+      "expectedIndex": "3",
+      "input": {
+        "instanceId": "instance-1",
+        "operationId": "rotate-1",
+        "expectedCredentialVersion": "2",
+        "expectedRecordVersion": "3",
+        "deviceId": "device-a",
+        "previousPublicKeyHex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+        "publicKeyHex": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+        "ownerCommandHashHex": "3333333333333333333333333333333333333333333333333333333333333333"
+      }
+    },
+    {
+      "name": "rotation-resolution",
+      "kind": "resolution",
+      "expectedFile": "credential_rotation_v1.json",
+      "expectedIndex": "4",
+      "input": {
+        "instanceId": "instance-1",
+        "operationId": "resolve-1",
+        "targetWalletId": "a",
+        "targetOperationId": "rotate-1",
+        "principalKind": "agent",
+        "bodyHashHex": "4444444444444444444444444444444444444444444444444444444444444444"
+      }
+    }
+  ]
+}

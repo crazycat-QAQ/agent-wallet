@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    defaults:
+      run:
+        working-directory: walletd
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.12', '1.27.x']
+    env:
+      GOTOOLCHAIN: local
+      GOWORK: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - run: go version
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: cli/.nvmrc
+          package-manager-cache: false
+      - run: npm ci && npm test
+        working-directory: cli
+      - run: python3 -B -m unittest discover -s examples/docker-sepolia
+        working-directory: .
+      - run: make fmt-check vet
+      - run: make vectors-check
+      - run: make fuzz FUZZ_TIME=5s
+      - run: make build cross-build
+      - run: ./bin/walletd version
+
+      # Group expensive MPC cases while keeping the ten-minute Go process limit.
+      - name: Run all Go tests with the compiled clients
+        working-directory: .
+        env:
+          WALLETD_LIFECYCLE_TEST_BINARY: ${{ github.workspace }}/walletd/bin/walletd
+        run: |
+          evidence="$(mktemp -d)"
+          python3 -B cli/tests/integration/full_walletd.py test "$evidence" --jobs 2
+          python3 -B cli/tests/integration/full_walletd.py race "$evidence" --jobs 2

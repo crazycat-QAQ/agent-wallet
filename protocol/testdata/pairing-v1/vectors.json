@@ -1,0 +1,287 @@
+{
+  "schema": "agent-wallet/pairing-v1",
+  "source": "Independent Python CBOR/hashlib; RFC 8032 public keys; no signatures or authorization claims",
+  "vectors": [
+    {
+      "name": "authorization",
+      "input": {
+        "1": "agent-wallet/pairing-authorization/v1",
+        "2": 1,
+        "3": "test",
+        "4": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "5": {
+          "1": "local-a",
+          "2": "local-device",
+          "3": "local",
+          "4": {
+            "$bytes": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+          },
+          "5": {
+            "$bytes": "9f9bb03b7251bc63c90c9cb3ef8304474fc69b28273b0becc10587de8b7d5ab1"
+          },
+          "6": 1
+        },
+        "6": {
+          "1": "policy-b",
+          "2": "policy-device",
+          "3": "policy",
+          "4": {
+            "$bytes": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
+          },
+          "5": {
+            "$bytes": "df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c1"
+          },
+          "6": 1
+        },
+        "7": 1700000000000,
+        "8": 1700000300000
+      },
+      "wire_hex": "a80178256167656e742d77616c6c65742f70616972696e672d617574686f72697a6174696f6e2f763102010364746573740478406161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616105a601676c6f63616c2d61026c6c6f63616c2d64657669636503656c6f63616c045820d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a0558209f9bb03b7251bc63c90c9cb3ef8304474fc69b28273b0becc10587de8b7d5ab1060106a60168706f6c6963792d62026d706f6c6963792d6465766963650366706f6c6963790458203d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c055820df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c10601071b0000018bcfe56800081b0000018bcfe9fbe0",
+      "hash_hex": "29a19780083f11d98d846bd6068dd537963a844dc1e44e517ceb02b189cab073"
+    },
+    {
+      "name": "session-created",
+      "input": {
+        "1": "agent-wallet/pairing-session/v1",
+        "2": 1,
+        "3": {
+          "1": "agent-wallet/pairing-authorization/v1",
+          "2": 1,
+          "3": "test",
+          "4": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "5": {
+            "1": "local-a",
+            "2": "local-device",
+            "3": "local",
+            "4": {
+              "$bytes": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+            },
+            "5": {
+              "$bytes": "9f9bb03b7251bc63c90c9cb3ef8304474fc69b28273b0becc10587de8b7d5ab1"
+            },
+            "6": 1
+          },
+          "6": {
+            "1": "policy-b",
+            "2": "policy-device",
+            "3": "policy",
+            "4": {
+              "$bytes": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
+            },
+            "5": {
+              "$bytes": "df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c1"
+            },
+            "6": 1
+          },
+          "7": 1700000000000,
+          "8": 1700000300000
+        },
+        "4": {
+          "$bytes": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "5": "CREATED",
+        "6": 1,
+        "7": 0,
+        "8": 1700000000000
+      },
+      "wire_hex": "a801781f6167656e742d77616c6c65742f70616972696e672d73657373696f6e2f7631020103a80178256167656e742d77616c6c65742f70616972696e672d617574686f72697a6174696f6e2f763102010364746573740478406161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616105a601676c6f63616c2d61026c6c6f63616c2d64657669636503656c6f63616c045820d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a0558209f9bb03b7251bc63c90c9cb3ef8304474fc69b28273b0becc10587de8b7d5ab1060106a60168706f6c6963792d62026d706f6c6963792d6465766963650366706f6c6963790458203d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c055820df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c10601071b0000018bcfe56800081b0000018bcfe9fbe0045820000000000000000000000000000000000000000000000000000000000000000005674352454154454406010700081b0000018bcfe56800",
+      "hash_hex": "88e8f4112c7a5d241eca207f1aeedf5b4691af6736a68e259abb74f97330da09"
+    },
+    {
+      "name": "session-authorized",
+      "input": {
+        "1": "agent-wallet/pairing-session/v1",
+        "2": 1,
+        "3": {
+          "1": "agent-wallet/pairing-authorization/v1",
+          "2": 1,
+          "3": "test",
+          "4": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "5": {
+            "1": "local-a",
+            "2": "local-device",
+            "3": "local",
+            "4": {
+              "$bytes": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+            },
+            "5": {
+              "$bytes": "9f9bb03b7251bc63c90c9cb3ef8304474fc69b28273b0becc10587de8b7d5ab1"
+            },
+            "6": 1
+          },
+          "6": {
+            "1": "policy-b",
+            "2": "policy-device",
+            "3": "policy",
+            "4": {
+              "$bytes": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
+            },
+            "5": {
+              "$bytes": "df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c1"
+            },
+            "6": 1
+          },
+          "7": 1700000000000,
+          "8": 1700000300000
+        },
+        "4": {
+          "$bytes": "29a19780083f11d98d846bd6068dd537963a844dc1e44e517ceb02b189cab073"
+        },
+        "5": "AUTHORIZED",
+        "6": 2,
+        "7": 0,
+        "8": 1700000000001
+      },
+      "wire_hex": "a801781f6167656e742d77616c6c65742f70616972696e672d73657373696f6e2f7631020103a80178256167656e742d77616c6c65742f70616972696e672d617574686f72697a6174696f6e2f763102010364746573740478406161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616105a601676c6f63616c2d61026c6c6f63616c2d64657669636503656c6f63616c045820d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a0558209f9bb03b7251bc63c90c9cb3ef8304474fc69b28273b0becc10587de8b7d5ab1060106a60168706f6c6963792d62026d706f6c6963792d6465766963650366706f6c6963790458203d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c055820df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c10601071b0000018bcfe56800081b0000018bcfe9fbe004582029a19780083f11d98d846bd6068dd537963a844dc1e44e517ceb02b189cab073056a415554484f52495a454406020700081b0000018bcfe56801",
+      "hash_hex": "6285fa88c70538f4a7650153222d113a992fb97287580aef003724deba1c690f"
+    },
+    {
+      "name": "instance-binding",
+      "input": {
+        "1": "agent-wallet/instance-peer-binding/v1",
+        "2": 1,
+        "3": "test",
+        "4": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "5": {
+          "1": "local-a",
+          "2": "local-device",
+          "3": "local",
+          "4": {
+            "$bytes": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+          },
+          "5": {
+            "$bytes": "9f9bb03b7251bc63c90c9cb3ef8304474fc69b28273b0becc10587de8b7d5ab1"
+          },
+          "6": 1
+        },
+        "6": {
+          "1": "policy-b",
+          "2": "policy-device",
+          "3": "policy",
+          "4": {
+            "$bytes": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
+          },
+          "5": {
+            "$bytes": "df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c1"
+          },
+          "6": 1
+        },
+        "7": {
+          "$bytes": "29a19780083f11d98d846bd6068dd537963a844dc1e44e517ceb02b189cab073"
+        },
+        "8": 1,
+        "9": {
+          "$bytes": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "wire_hex": "a90178256167656e742d77616c6c65742f696e7374616e63652d706565722d62696e64696e672f763102010364746573740478406161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616105a601676c6f63616c2d61026c6c6f63616c2d64657669636503656c6f63616c045820d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a0558209f9bb03b7251bc63c90c9cb3ef8304474fc69b28273b0becc10587de8b7d5ab1060106a60168706f6c6963792d62026d706f6c6963792d6465766963650366706f6c6963790458203d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c055820df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c1060107582029a19780083f11d98d846bd6068dd537963a844dc1e44e517ceb02b189cab07308010958200000000000000000000000000000000000000000000000000000000000000000",
+      "hash_hex": "2dbecf2fa8e0e9637cfbf14d5e6d71084ca12bbce41dcd1f7dfe0ebe4801c251"
+    },
+    {
+      "name": "wallet-binding",
+      "input": {
+        "1": "agent-wallet/wallet-peer-binding/v1",
+        "2": 1,
+        "3": "test",
+        "4": "wallet-a",
+        "5": "mpc-root-a",
+        "6": {
+          "$bytes": "2dbecf2fa8e0e9637cfbf14d5e6d71084ca12bbce41dcd1f7dfe0ebe4801c251"
+        },
+        "7": {
+          "1": "local-a",
+          "2": "local-device",
+          "3": "local",
+          "4": {
+            "$bytes": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+          },
+          "5": {
+            "$bytes": "9f9bb03b7251bc63c90c9cb3ef8304474fc69b28273b0becc10587de8b7d5ab1"
+          },
+          "6": 1
+        },
+        "8": {
+          "1": "policy-b",
+          "2": "policy-device",
+          "3": "policy",
+          "4": {
+            "$bytes": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
+          },
+          "5": {
+            "$bytes": "df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c1"
+          },
+          "6": 1
+        },
+        "9": "a",
+        "10": "b",
+        "11": [
+          "a",
+          "b"
+        ],
+        "12": "mpc/taurus-cmp/v1",
+        "13": 1,
+        "14": 1,
+        "15": {
+          "$bytes": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "16": 1700000000000,
+        "17": 1700000300000
+      },
+      "wire_hex": "b10178236167656e742d77616c6c65742f77616c6c65742d706565722d62696e64696e672f76310201036474657374046877616c6c65742d61056a6d70632d726f6f742d610658202dbecf2fa8e0e9637cfbf14d5e6d71084ca12bbce41dcd1f7dfe0ebe4801c25107a601676c6f63616c2d61026c6c6f63616c2d64657669636503656c6f63616c045820d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a0558209f9bb03b7251bc63c90c9cb3ef8304474fc69b28273b0becc10587de8b7d5ab1060108a60168706f6c6963792d62026d706f6c6963792d6465766963650366706f6c6963790458203d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c055820df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c106010961610a61620b82616161620c716d70632f7461757275732d636d702f76310d010e010f58200000000000000000000000000000000000000000000000000000000000000000101b0000018bcfe56800111b0000018bcfe9fbe0",
+      "hash_hex": "5f786c58e2656c93f10951b0ecab53948a8ce9b14319c1e9d89268716a01ff4f"
+    },
+    {
+      "name": "wallet-binding-next-version",
+      "input": {
+        "1": "agent-wallet/wallet-peer-binding/v1",
+        "2": 1,
+        "3": "test",
+        "4": "wallet-a",
+        "5": "mpc-root-a",
+        "6": {
+          "$bytes": "2dbecf2fa8e0e9637cfbf14d5e6d71084ca12bbce41dcd1f7dfe0ebe4801c251"
+        },
+        "7": {
+          "1": "local-a",
+          "2": "local-device",
+          "3": "local",
+          "4": {
+            "$bytes": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+          },
+          "5": {
+            "$bytes": "9f9bb03b7251bc63c90c9cb3ef8304474fc69b28273b0becc10587de8b7d5ab1"
+          },
+          "6": 1
+        },
+        "8": {
+          "1": "policy-b",
+          "2": "policy-device",
+          "3": "policy",
+          "4": {
+            "$bytes": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
+          },
+          "5": {
+            "$bytes": "df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c1"
+          },
+          "6": 1
+        },
+        "9": "a",
+        "10": "b",
+        "11": [
+          "a",
+          "b"
+        ],
+        "12": "mpc/taurus-cmp/v1",
+        "13": 1,
+        "14": 2,
+        "15": {
+          "$bytes": "5f786c58e2656c93f10951b0ecab53948a8ce9b14319c1e9d89268716a01ff4f"
+        },
+        "16": 1700000000000,
+        "17": 1700000600000
+      },
+      "wire_hex": "b10178236167656e742d77616c6c65742f77616c6c65742d706565722d62696e64696e672f76310201036474657374046877616c6c65742d61056a6d70632d726f6f742d610658202dbecf2fa8e0e9637cfbf14d5e6d71084ca12bbce41dcd1f7dfe0ebe4801c25107a601676c6f63616c2d61026c6c6f63616c2d64657669636503656c6f63616c045820d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a0558209f9bb03b7251bc63c90c9cb3ef8304474fc69b28273b0becc10587de8b7d5ab1060108a60168706f6c6963792d62026d706f6c6963792d6465766963650366706f6c6963790458203d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c055820df03b5c51b57184f614a3060d959f1d47ebb84928f6b4f0ed121d29cfff354c106010961610a61620b82616161620c716d70632f7461757275732d636d702f76310d010e020f58205f786c58e2656c93f10951b0ecab53948a8ce9b14319c1e9d89268716a01ff4f101b0000018bcfe56800111b0000018bcfee8fc0",
+      "hash_hex": "692477eef699bd7627d1ef1b56e2c28766d898771f191b20bd1d309e3918b75a"
+    }
+  ]
+}

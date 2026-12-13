@@ -1,0 +1,76 @@
+{
+  "formatVersion": 1,
+  "hashRule": "SHA-256(ASCII(agent-wallet/authenticated-proof/v1) || NUL || ASCII(messageDomain) || NUL || CanonicalCBOR(SignedEnvelope))",
+  "vectors": [
+    {
+      "name": "agent-basic",
+      "kind": "agent",
+      "proofHashHex": "0376b2ace81d67fd017127927fb0706f6a6cc75fe0942c6d53a4e1d8092783c2"
+    },
+    {
+      "name": "agent-sequence-23",
+      "kind": "agent",
+      "proofHashHex": "e3b7b1b06f209ba85d42766f6da90688ea1b439ed77b3686c363a829fb30a33e"
+    },
+    {
+      "name": "agent-sequence-24",
+      "kind": "agent",
+      "proofHashHex": "64ee564bb76645270d123d4d81da025341c1cbe529938cebcc235f123125e8b3"
+    },
+    {
+      "name": "agent-sequence-256",
+      "kind": "agent",
+      "proofHashHex": "3f9db91cd672f472602530c678b386e35223ce35643c3688d7826d46799ed4e0"
+    },
+    {
+      "name": "agent-sequence-65536",
+      "kind": "agent",
+      "proofHashHex": "4fd5689042547d97f8524a2638e2d5b6e10354e29e07954f3336b647654646b1"
+    },
+    {
+      "name": "agent-sequence-9007199254740993",
+      "kind": "agent",
+      "proofHashHex": "f844a88e73d68fdc0b4690d86c9c405709f0ffe5585bcb377cd062c823058ae9"
+    },
+    {
+      "name": "agent-max-bounds",
+      "kind": "agent",
+      "proofHashHex": "fe4c330376be33de111e21c394397ae35ef20c5130893ef57f7bed0606fa58dd"
+    },
+    {
+      "name": "owner-instance-genesis",
+      "kind": "owner",
+      "proofHashHex": "214fda666708e4d84bd3085ad683b52ae94aa31fe605e3af0a472f6bc0191da0"
+    },
+    {
+      "name": "owner-wallet-next",
+      "kind": "owner",
+      "proofHashHex": "3ee04e9103cead52bc12b5d9579a25f4affad321451fc9ddfcdecb27ab6c5633"
+    },
+    {
+      "name": "owner-max-sequence",
+      "kind": "owner",
+      "proofHashHex": "4ecdf1c4b37a60af1f0e8c4882e755bbdc60ffed1eeeb9dbda5545c62d7af9b7"
+    },
+    {
+      "name": "recovery-wallet",
+      "kind": "recovery",
+      "proofHashHex": "dd62068df35958ff9e90868e546444db6d6fc2f03bdc0db508377f02f0e8e030"
+    },
+    {
+      "name": "recovery-instance",
+      "kind": "recovery",
+      "proofHashHex": "9016634b26921775c0483b826ec303c14d2a5146d9d60ef67b61444bef3424d0"
+    },
+    {
+      "name": "peer-policy-instance",
+      "kind": "peer",
+      "proofHashHex": "1362bd2315ee2cb59c0cb13d9c72708bc369c895500d21faee2c664577634cb7"
+    },
+    {
+      "name": "peer-local-wallet",
+      "kind": "peer",
+      "proofHashHex": "5ae7b107b1b7af9be63e52230e2d4eb1326046158aea969728e9e3e580f7a45d"
+    }
+  ]
+}

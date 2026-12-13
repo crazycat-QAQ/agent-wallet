@@ -1,0 +1,65 @@
+{
+  "keyRef": "REPLACE_KEY_REF",
+  "ownerVersion": "1",
+  "agentID": "agent-1",
+  "agentVersion": "1",
+  "bindingVersion": "1",
+  "agentStatus": "ACTIVE",
+  "scopes": [
+    "address.derive",
+    "events.read",
+    "transaction.confirm",
+    "transaction.prepare",
+    "transaction.quota",
+    "transaction.read",
+    "transaction.reconcile",
+    "transaction.report-broadcast",
+    "transaction.signed-payload",
+    "transaction.wait",
+    "wallet.read"
+  ],
+  "notBefore": "REPLACE_START_MS",
+  "expiresAt": "REPLACE_EXPIRY_MS",
+  "rules": {
+    "window": "rolling_24h",
+    "count": "100",
+    "countReverted": true,
+    "rate": [
+      "60",
+      "10"
+    ],
+    "chains": [
+      {
+        "chainID": "11155111",
+        "allowNative": true,
+        "recipients": [
+          "REPLACE_RECIPIENT"
+        ],
+        "denied": [],
+        "tokens": [],
+        "trusted": [],
+        "nativeMetadata": [
+          "18",
+          "1"
+        ],
+        "nativeValue": [
+          "1000000000000000",
+          "5000000000000000"
+        ],
+        "fees": [
+          "200000",
+          "5000000000",
+          "2000000000"
+        ],
+        "gasBudget": [
+          "1000000000000000",
+          "5000000000000000"
+        ],
+        "outstanding": "1",
+        "variants": "3",
+        "feeContract": "execution/cap/v1"
+      }
+    ]
+  },
+  "agentPublicKey": "REPLACE_AGENT_PUBLIC_KEY"
+}

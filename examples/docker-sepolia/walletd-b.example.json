@@ -1,0 +1,35 @@
+{
+  "node_role": "policy",
+  "instance_id": "B",
+  "environment": "sepolia",
+  "development_mode": false,
+  "ai_uid": 1001,
+  "log_level": "info",
+  "data_directory": "/var/lib/walletd",
+  "owner_https_listen_address": "0.0.0.0:9444",
+  "owner_https_certificate_file": "/etc/walletd/server.pem",
+  "owner_https_private_key_file": "/etc/walletd/server.key",
+  "evm_rpc_profiles": [
+    {
+      "chain_id": "11155111",
+      "endpoint": "https://replace-rpc.example.invalid",
+      "allow_loopback_http": false,
+      "request_timeout": "5s",
+      "query_timeout": "30s",
+      "max_response_bytes": 8388608,
+      "max_scan_blocks": 64,
+      "max_block_transactions": 4096,
+      "finality": "confirmations",
+      "confirmations": 3,
+      "network_v1": {
+        "name": "Ethereum Sepolia",
+        "native_symbol": "ETH",
+        "native_decimals": 18,
+        "fee_rule": "execution/v1"
+      }
+    }
+  ],
+  "wallet_unlock_default_ttl": "30m",
+  "wallet_unlock_max_ttl": "10h",
+  "peer_listen_address": "0.0.0.0:9446"
+}
