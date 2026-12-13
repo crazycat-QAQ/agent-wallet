@@ -4,6 +4,10 @@
 
 **Use fresh wallets and test assets only.** This source release is for self-hosted testing on isolated EVM networks and Sepolia. Keep mainnet funds, production credentials and existing seed phrases out of the test environment.
 
+> **Plaintext keys in memory.** A node caches decrypted data keys while unlocked. Local HD derivation and signing can expose the seed or derived private keys in A's memory. During MPC signing, each node handles its own decrypted share. A host administrator or a process with memory access may obtain these secrets. Clearing application buffers cannot guarantee erasure of every copy.
+>
+> Limit unlock periods and access to debuggers and memory dumps. Run A and B on independently administered hosts. The Agent signer has a separate lock. Version 1 has no built-in KMS, HSM or TEE integration. See [runtime memory](docs/security-architecture.md#runtime-memory) and [possible extensions](docs/security-architecture.md#possible-extensions).
+
 ## Report a vulnerability privately
 
 If the repository's **Security** tab offers **Report a vulnerability**, use that private form. If it is unavailable, use a private channel you have already verified with a maintainer. If you have no such channel, ask only for a private contact method in a public issue. Wait for a verified private channel before sharing details.
