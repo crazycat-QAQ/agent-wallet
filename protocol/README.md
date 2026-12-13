@@ -13,4 +13,4 @@ Run `make vectors-check` from the repository root with Go, Python 3 and OpenSSL 
 | MPC | [Session](testdata/mpc-session-v1/) · [Envelope](testdata/mpc-envelope-v1/) · [Peer control](testdata/peer-control-v1/) |
 | Evidence | [Audit](testdata/audit-v1/) · [Journal](testdata/critical-journal-v1/) · [Reconciliation](testdata/reconcile-request-v1/) |
 
-A valid signature demonstrates that a message was signed with a given key. Runtime authorization additionally depends on the resource, current credential, policy, lease and replay checks. See the [architecture](../docs/architecture.md), [message reference in Chinese](../docs/walletd-signed-messages.zh-CN.md), [Go codecs](../walletd/internal/adapters/canonicalcbor/) and [reference data](testdata/).
+A valid signature demonstrates that a message was signed with a given key. Runtime authorization additionally depends on the resource, current credential, policy, lease and replay checks. See the [architecture](../docs/architecture.md), [signed message reference](../docs/walletd-signed-messages.md), [Go codecs](../walletd/internal/adapters/canonicalcbor/) and [reference data](testdata/).

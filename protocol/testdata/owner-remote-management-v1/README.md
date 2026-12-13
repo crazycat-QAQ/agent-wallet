@@ -1,76 +1,98 @@
-# Owner 异机管理 v1
+# Remote Owner management v1
 
-本协议定义单节点管理命令、原操作查询与公开回执。Owner 可在 A 创建和解锁 Local HD 钱包，也可在相应节点复验已存的 Local HD 或 MPC 恢复包、查询健康状态和操作结果。MPC 创建使用[双端任务投递](../../../cli/owner/src/wallets/tasks.ts)（`wallet.task.sealed.v1`），解锁使用[逐端命令](../../../cli/owner/src/wallets/mpc-unlock.ts)（`mpc.wallet.unlock`）。收件公钥和版本取自[本机节点登记记录](../../../cli/owner/src/nodes/registry.ts)。
+This protocol defines single-node management commands, queries for the original operation and public receipts. The Owner can create and unlock a Local HD wallet on A. On the relevant node, the Owner can also verify a stored Local HD or MPC recovery package again and check its health and operation history. MPC creation uses [task delivery to both nodes](../../../cli/owner/src/wallets/tasks.ts) (`wallet.task.sealed.v1`). MPC unlock uses [separate commands for each node](../../../cli/owner/src/wallets/mpc-unlock.ts) (`mpc.wallet.unlock`). The recipient public key and version come from the [local node registry](../../../cli/owner/src/nodes/registry.ts).
 
-## 1. 写给哪个节点，签哪些字节
+## 1. Selecting the recipient and signing the request
 
-Owner HTTPS 对已登记端点验证 TLS；节点以本机登记的当前 Owner Ed25519 公钥及代数验签。请求是严格 JSON 的 POST。二进制字段用带填充的标准 Base64。必填 `body, proof`，动作表列明可出现的 `sealed_input` 和 `package`。服务端按当前节点角色、URL、钱包模式、动作和表内字段逐一核验，拒绝多余字段。复用本机的 ManagementCodec 及各动作权限表，保持本机 Admin 入口的历史编码与输入规则。[管理正文格式](../local-management-v1/README.md) · [本机校验](../../../walletd/internal/domain/management/management.go)
+The Owner verifies TLS for the registered HTTPS endpoint. The node verifies the signature against the current Owner Ed25519 public key and generation in its local registry. Send a POST request with strict JSON. Encode binary fields using standard Base64 with padding. Every request requires `body, proof`. The action table determines when `sealed_input` and `package` may appear. The server checks the node role, URL, wallet mode, action and allowed fields, rejecting extra fields. It reuses the local ManagementCodec and action permissions while preserving the existing encoding and input rules of the local Admin API. [Management body format](../local-management-v1/README.md) · [Local validation](../../../walletd/internal/domain/management/management.go)
 
-下表路径从 `/v1/admin/` 起算，`W1` 是创建成功后 A 分配的 ID。所有动作绑定环境、实例及操作号。除创建外都绑定钱包和预期钱包版本。包摘要是原始加密包字节的 SHA-256；MPC 的已存包操作还绑定该端 32 字节 Config ID。
+All paths below are relative to `/v1/admin/`. A assigns the ID `W1` after successful creation. Every action binds the environment, instance and operation ID. All actions except creation also bind the wallet and expected wallet version. The package digest is SHA-256 of the original encrypted package bytes. Stored MPC package actions also bind the node’s 32-byte Config ID.
 
-| 动作及路径 | 额外签入正文的内容 | 该端 HPKE 明文的两个槽（密码、恢复密钥） |
+| Node, action and path | Additional values in the signed body | HPKE plaintext slots for this node (password, recovery key) |
 | --- | --- | --- |
-| A · `wallet.create` · `wallets:create` | 实例作用域，钱包字段为空，独立 CreationID | 密码、空 |
-| A · `wallet.backup` · `wallets/W1:backup` | 可选已登记目的地（CBOR 键 21） | 密码、32 字节恢复密钥 |
-| A · `wallet.verify-backup` · `wallets/W1:verify-backup` | CreationID、VerificationID、包摘要；外层另带原加密包 `package`（最多 16 KiB） | 密码、32 字节恢复密钥 |
-| A · `wallet.unlock` · `wallets/W1:unlock` | 本次租期秒数，0 使用节点默认值 | 密码、空 |
-| A · `wallet.verify-stored` · `wallets/W1:verify-stored-backup` | 包摘要 | 空、32 字节恢复密钥 |
-| A 或 B · `mpc.verify-stored` · `wallets/W1:mpc-verify-backup` | 包摘要、Config ID（键 20） | 空、32 字节恢复密钥 |
-| A · `wallet.backup-health` · `wallets/W1:backup-health` | 包摘要 | 省略封套 |
-| A 或 B · `mpc.backup-health` · `wallets/W1:mpc-backup-health` | 包摘要、Config ID | 省略封套 |
+| A · `wallet.create` · `wallets:create` | Instance scope, empty wallet field, distinct CreationID | Password, empty |
+| A · `wallet.backup` · `wallets/W1:backup` | Optional registered destination (CBOR key 21) | Password, 32-byte recovery key |
+| A · `wallet.verify-backup` · `wallets/W1:verify-backup` | CreationID, VerificationID, package digest. The outer request also carries the original encrypted `package` (up to 16 KiB). | Password, 32-byte recovery key |
+| A · `wallet.unlock` · `wallets/W1:unlock` | Lease duration in seconds. Use 0 for the node default. | Password, empty |
+| A · `wallet.verify-stored` · `wallets/W1:verify-stored-backup` | Package digest | Empty, 32-byte recovery key |
+| A or B · `mpc.verify-stored` · `wallets/W1:mpc-verify-backup` | Package digest, Config ID (key 20) | Empty, 32-byte recovery key |
+| A · `wallet.backup-health` · `wallets/W1:backup-health` | Package digest | Omit the envelope |
+| A or B · `mpc.backup-health` · `wallets/W1:mpc-backup-health` | Package digest, Config ID | Omit the envelope |
 
-**封装顺序。** 先编码全部公开业务字段，把 Management Body 键 9（InputID）临时填为 64 个 ASCII 字符 `0`。设 `H(body) = SHA256(ASCII("agent-wallet/local-management-body/v1") || 00 || canonical_body)`。HPKE info 是规范 CBOR 整数键 Map，键 1 至 6 依次为文本 `agent-wallet/owner-management-input/v1`、无符号整数 1、角色文本 `local` 或 `policy`、临时正文的 H（bstr32）、收件版本、收件指纹（bstr32）。这一步同时绑定用途、环境、收件实例、钱包或创建号、操作号及包摘要。密码按输入原字节保留，长度 1–1024。明文为两个大端 u16 长度分别跟对应字节。节点实例密码及新生助记词留在本机。
+**Sealing the inputs**
 
-对从该节点 pin 核对过的 X25519 公钥做一次 HPKE Base Seal，算法沿用 X25519/HKDF-SHA256、HKDF-SHA256、ChaCha20-Poly1305，AAD 为空。封套为 `收件版本 u32be || 指纹 32B || enc 32B || ciphertext`。将整个封套的 SHA-256 小写 hex 放入最终 InputID。H 作用于这份最终正文。健康查询的 InputID 是空文本。节点先验 Owner 签名、权限、请求/资源范围及密文承诺，再按本机 pin 和同一份临时正文重建 info 并打开封套；更换包、节点或用途均应拒绝。首次验包还要比对 `SHA256(package)` 并沿用节点的实际解包核验。
+1. Encode all public business fields. Temporarily set Management Body key 9 (InputID) to 64 ASCII `0` characters. Define `H(body) = SHA256(ASCII("agent-wallet/local-management-body/v1") || 00 || canonical_body)`.
+2. Construct HPKE info as a canonical CBOR integer-keyed map. Keys 1 through 6 hold the text `agent-wallet/owner-management-input/v1`, unsigned integer 1, role text `local` or `policy`, H of the temporary body (bstr32), recipient version and recipient fingerprint (bstr32), respectively. This binds the purpose, environment, receiving instance, wallet or creation ID, operation ID and package digest.
+3. Preserve the exact password bytes. A supplied password must be 1–1024 bytes. For each of the two plaintext slots, write a big-endian u16 length followed by that slot’s bytes. The node’s instance password and any newly generated mnemonic stay on the node.
+4. Perform one HPKE Base Seal using the X25519 public key verified against the node’s pin. Use X25519/HKDF-SHA256, HKDF-SHA256 and ChaCha20-Poly1305 with empty AAD. The envelope layout is `recipient version u32be || fingerprint 32B || enc 32B || ciphertext`.
+5. Set the final InputID to the lowercase hexadecimal SHA-256 digest of the entire envelope. Compute H on this final body. For health queries, use empty text for InputID.
 
-**签名。** 复用 SignedOwnerCommand。有封套的管理动作使用专用 BodyType，即表内动作名加 `.sealed.v1`（例如 `wallet.unlock.sealed.v1`）；两个健康读取保留动作名加 `.v1`。BodyHash 为最终 H。消息中有目标实例或钱包、当前 Owner 代数、MessageID、RequestID、IdempotencyKey、Sequence、PreviousCommandHash 和起止时间。客户端令三个 ID 等于该操作号，对 `SHA256(ASCII("agent-wallet/owner-command/v1") || canonical_message)` 做普通 Ed25519 签名。本协议有效窗最多 5 分钟。写命令使用目标实例的下一序号和已提交前序哈希；Owner 应在联网前一次持久保存业务操作号、CreationID、最终正文、原证明、原封套和待提交序号。健康查询以单独的短时读取证明（序号 1、前序全零）读取当前状况，服务端重新鉴权，不推进写入链。
+The node verifies the Owner signature, permissions, request and resource scope, and ciphertext commitment before rebuilding info from the local pin and the same temporary body and opening the envelope. Reject any substitution of package, node or purpose. Initial verification also requires checking `SHA256(package)` and running the node’s actual package recovery checks.
 
-节点按表核对 Owner 专属的 sealed 权限，沿用相应动作的目标、角色、钱包模式与业务检查。由受信入口选择期望的 BodyType，验收到的原签名，用同一原始签名摘要推进命令链。现有 Admin 明文入口继续要求自己的 BodyType，两种入口交换签名须拒绝。
+**Signing**
 
-**直接提交回执。** 写命令以第 2 节的同一 JSON 回执响应，query_id 填本次写操作号。只受理时为 HTTP 202 / ACCEPTED，有完成证据时为 HTTP 200 / COMPLETED。同步拒绝沿用 walletd 的 HTTP 错误和稳定错误码。两端以受信 HTTPS、原操作号、最终正文摘要和动作结果字段进行核对。健康读取复用本机管理的 HTTP 200 / `management.Result`，核对该次健康操作号，展示 state、checked_at、verification_operation 和各备份位置等当前信息。[健康读取](../../../walletd/internal/application/recovery/health.go)
+Use SignedOwnerCommand. For actions with an envelope, the BodyType is the action name from the table followed by `.sealed.v1`, for example `wallet.unlock.sealed.v1`. Both health reads use the action name followed by `.v1`. BodyHash equals the final H. The message contains the target instance or wallet, current Owner generation, MessageID, RequestID, IdempotencyKey, Sequence, PreviousCommandHash, start time and expiry. The client sets the three IDs to the operation ID and signs `SHA256(ASCII("agent-wallet/owner-command/v1") || canonical_message)` with ordinary Ed25519. The validity window is at most 5 minutes.
 
-## 2. 丢回复后的独立查询
+Write commands use the next sequence number and committed predecessor hash for the target instance. Before contacting the node, the Owner should persist the operation ID, CreationID, final body, original proof, original envelope and pending sequence number together. Health queries use a separate short-lived read proof with sequence 1 and an all-zero predecessor. The server checks authorization again and leaves the write chain unchanged.
 
-新增只读 `POST /v1/admin/operations:read`，请求只有 `body, proof`。Owner 从本地在途记录取出原公开正文，以**新的查询号**签发读取证明。查询正文的规范 Map 键 1–5 为：
+The node enforces the Owner-only sealed permission for each action together with the target, role, wallet mode and business checks. The trusted endpoint selects the expected BodyType, verifies the supplied signature and uses the same original signing digest to advance the command chain. Plaintext Admin endpoints retain their own BodyTypes. Both paths must reject signatures intended for the other path.
 
-| 键 | 值 |
+**Direct submission receipts**
+
+Writes return the JSON receipt described in section 2 with query_id set to the write operation ID. HTTP 202 / ACCEPTED indicates acknowledgment only. HTTP 200 / COMPLETED requires evidence of completion. Synchronous rejections use walletd’s HTTP errors and stable error codes. Reconcile the result over trusted HTTPS using the original operation ID, final body digest and action result fields.
+
+Health reads use the local management HTTP 200 / `management.Result` response. Check the health operation ID before displaying the current state, checked_at, verification_operation and backup locations. See the [health query implementation](../../../walletd/internal/application/recovery/health.go).
+
+## 2. Independent queries after a lost reply
+
+The read-only `POST /v1/admin/operations:read` endpoint accepts only `body, proof`. The Owner retrieves the original public body from its local pending record and signs a read proof with a **new query ID**. The canonical query map requires keys 1–5 and allows key 6 for a progress check.
+
+| Key | Value |
 | --- | --- |
-| 1、2 | 文本 `agent-wallet/owner-operation-read/v1`、无符号整数 1 |
-| 3、4 | 目标角色文本、新查询号 |
-| 5 | 原写操作的**完整最终公开正文**（bstr，最多 8192 字节，含原 InputID） |
-| 6（可选） | `true`，请求 A 同时核对 Owner 命令进度。普通查询省略此键。 |
+| 1, 2 | Text `agent-wallet/owner-operation-read/v1`, unsigned integer 1 |
+| 3, 4 | Target role text, new query ID |
+| 5 | The original write’s **complete final public body** (bstr, up to 8192 bytes, including the original InputID) |
+| 6 (optional) | `true` to have A also check Owner command progress. Omit this key for ordinary queries. |
 
-原指令已到期且 Owner 尚无回执时，CLI 在同一读取证明中签入键 6。A 在同一事务确认原操作为 `UNOBSERVED`，随回执返回 `progress` 中的节点时间 `observed_at_ms`、命令序号 `head_sequence` 和摘要 `head_hash`。只有 A 的时钟已到原指令的失效时间，且命令链仍在原指令的前一项，Owner 才释放本地发送位置。用新操作号重试时重新输入密码。已受理或已完成的原操作继续按原号查询。
+If the original command has expired and the Owner still has no receipt, the CLI signs key 6 into the same read proof. In one transaction A confirms that the original operation is `UNOBSERVED` and includes `progress` in the receipt, with node time `observed_at_ms`, command sequence `head_sequence` and digest `head_hash`. The Owner releases its local pending sequence slot only when A’s clock has reached the original command’s expiry and the command chain still points to that command’s predecessor. Re-enter the password to retry with a new operation ID. For an accepted or completed operation, continue querying its original ID.
 
-查询 BodyHash 按查询域加一个零字节再加规范正文求 SHA-256。专用 BodyType 为 `owner.operation.read.v1`，实例/钱包与原正文一致，三个消息 ID 使用查询号，序号 1、前序全零，最长 5 分钟。接入时为本路由设置独立的只读鉴权：验当前 Owner、有效窗、签名、目标、原动作白名单及其资源权限，在返回前复核当前身份。只读查询不占用待提交命令的序号，不进入写入 Replay，不打开封套，不创建钱包、不签发租约。节点通过原实例、资源和原操作号读持久记录，逐字节或用 H 核对原正文；命中同号异文返回冲突。原凭据失效或 Agent 签名均拒绝。回包可信度来自已认证的 Owner HTTPS 连接，查询号关联当次读取。
+For the query BodyHash, compute SHA-256 over the query domain followed by one zero byte and the canonical body. Use the dedicated BodyType `owner.operation.read.v1`. The instance and wallet must match the original body. Set all three message IDs to the query ID, sequence to 1, predecessor to all zeros and the validity window to at most 5 minutes.
 
-查询成功的 JSON 固定包含 `version=1, environment, instance_id, role, query_id, operation_id, body_hash, phase, result`。这里的 operation_id、body_hash（小写 hex）属于原写操作。节点能从原请求持久事实得出的状态如下：
+The endpoint uses separate read-only authorization. It checks the current Owner, validity window, signature, target, allowlist for the original action and permissions for its resource. It rechecks the current identity before returning. Reading consumes no pending command sequence number, bypasses the write replay path and never opens the envelope, creates a wallet or issues a lease.
 
-| phase | result 与处理 |
+The node looks up the persisted record by original instance, resource and operation ID. It compares the original body byte for byte or by H. The same ID with a different body returns a conflict. Invalidated credentials and Agent signatures are rejected. The authenticated Owner HTTPS connection establishes trust in the reply. The query ID associates it with this read.
+
+Successful JSON responses always include `version=1, environment, instance_id, role, query_id, operation_id, body_hash, phase, result`. The operation_id and lowercase hexadecimal body_hash refer to the original write. The node determines the phase from its durable records for the original request.
+
+| phase | result and next step |
 | --- | --- |
-| UNOBSERVED | null。节点可用且确实查无该记录；迟到的原请求仍可能提交。保留在途记录 |
-| ACCEPTED | null。已持久受理，尚无该动作的完成证据；继续按原号查询 |
-| COMPLETED | 返回下表与原动作匹配的结果。复验返回该次实际结论 |
-| FAILED | 仅在原操作有已落库的终态错误时返回 `{"code":"稳定错误码"}` |
+| UNOBSERVED | null. The node is reachable and found no record. A delayed original request may still commit. Keep the pending record. |
+| ACCEPTED | null. Acceptance is durable. Completion evidence is still missing. Continue querying the original ID. |
+| COMPLETED | The result matches the original action as shown below. A repeat verification returns the actual finding for that operation. |
+| FAILED | Return a stable error code, for example `{"code":"INVALID_TRANSITION"}`, only when a terminal error for the original operation is stored. |
 
-网络超时、鉴权失败、存储不可读均返回独立错误。结果未知且原授权仍有效时，可精确补投同一正文、签名、密文及包。节点应从原动作检查点接续，已完成则交付原结果。授权过期先查原结果，重新签发写命令前须核对当前节点进度、原命令已无法迟到提交以及对应动作的接续条件。原查询只读，不以一次查无记录推断失败，不以最新健康结果推断上次成功。
+Network timeouts, authorization failures and unreadable storage produce separate errors. If the result is unknown and the original authorization is still valid, resend the exact body, signature, ciphertext and package. The node resumes from the original checkpoint or returns the saved result if the action completed.
 
-| 原动作 | COMPLETED 的 result 字段与所需证据 |
+After authorization expires, query the original result first. Before signing a replacement write, verify the current node progress, rule out a delayed commit of the original command and check the action’s requirements for resuming. The query itself is read-only. A single missing record cannot establish failure, and current backup health cannot establish that an earlier operation succeeded.
+
+| Original action | COMPLETED result fields and required evidence |
 | --- | --- |
-| 创建 | `wallet_id, creation_id`。按 CreationID 找已提交的钱包候选和 W1 实际标识，后续首次验包与激活另行核对 |
-| 生成备份 | `wallet_id, package_hash, package`。原操作产生的加密包及其 SHA-256，要求的目的地已有发布/回读记录 |
-| 首验 | `wallet_id, creation_id, verification_id, package_hash`。核对同一份包的初始 readiness 检查点 |
-| 解锁 | `wallet_id, lease_issued=true`。需本次租约实际发放的完成证据；只有管理 ACK 时给 ACCEPTED。后续节点重启或租约到期，查询保留原操作事实，当前解锁状态另查 |
-| 已存包复验 | `wallet_id, package_hash, config_id, state, checked_at`。按原操作取验证记录；Local HD 的 config_id 为空字符串，MPC 为对应 Config ID 的小写 hex。checked_at 为 Unix 毫秒，state 为 VERIFIED、MISSING、VERIFY_FAILED 或 UNAVAILABLE |
+| Creation | `wallet_id, creation_id`. Look up the committed wallet candidate and actual W1 ID by CreationID. Check initial verification and activation separately. |
+| Backup | `wallet_id, package_hash, package`. Return the encrypted package produced by the original operation and its SHA-256. Required destinations must have publication and readback records. |
+| Initial verification | `wallet_id, creation_id, verification_id, package_hash`. Verify the initial readiness checkpoint for that exact package. |
+| Unlock | `wallet_id, lease_issued=true`. Require proof of actual lease issuance. An Admin ACK alone gives ACCEPTED. The record persists across restarts and lease expiry. Query the current unlock state separately. |
+| Repeat verification of a stored package | `wallet_id, package_hash, config_id, state, checked_at`. Use the verification record for the original operation. For Local HD, config_id is an empty string. For MPC, it is the matching Config ID in lowercase hexadecimal. checked_at is in Unix milliseconds. state is VERIFIED, MISSING, VERIFY_FAILED or UNAVAILABLE. |
 
-A 在 SQLite 中保存 Local HD 首验与解锁的完成记录，供 Owner 按原操作号查询。A、B 分别提供本端的复验历史和健康查询。原包交付、历史验证记录和当前健康各有独立的数据来源。MPC CREATE1 仍按原任务号查询两端各自签名的提交回执。
+A stores completion records for Local HD initial verification and unlock in SQLite for Owner queries by original operation ID. A and B each provide local verification history and current health queries. Original package delivery, historical verification and current health use independent data sources. For MPC CREATE1, use the original task ID to retrieve each node’s signed commit receipt.
 
-**获取当前钱包版本。** A 另提供只读 POST `/v1/admin/wallets/W1:inspect`，只收 `body, proof`。沿用 Management Body 的 `wallet.admin.read` 正文，使用专用 BodyType `wallet.admin.snapshot.v1`。Owner 绑定同一实例、钱包和查询号，三个 ID 都等于查询号，序号 1、前序全零，有效窗最多 5 分钟。节点核对当前 Owner 和 Local HD 作用域，返回含本次查询号的 `management.Result`，公开当前 KeyRef、钱包版本、状态及租约，可供下一步填入预期版本。查询不占写入序号。
+**Reading the current wallet version**
 
-## 3. 互验
+A offers read-only POST `/v1/admin/wallets/W1:inspect` with only `body, proof`. Use the `wallet.admin.read` Management Body and dedicated BodyType `wallet.admin.snapshot.v1`. The Owner binds the same instance, wallet and query ID. Set all three IDs to the query ID, sequence to 1, predecessor to all zeros and the validity window to at most 5 minutes. The node verifies the current Owner and Local HD scope. It returns a `management.Result` containing that query ID, the current KeyRef, wallet version, state and lease. Use the returned version as the expected version for the next step. This read consumes no write sequence number.
 
-[vectors.json](vectors.json) 只含公开测试材料。Ed25519 Owner 种子为 32 个 0x07（代数 2），测试 Agent 为 32 个 0x2c。A/B 的 X25519 私钥原始字节分别为 32 个 0x1f / 0x20，收件版本 2。10 组样例覆盖表中 8 种动作及 MPC 两端，另含创建、B 复验的独立查询与四种回执。固定封套用于验证互操作；新请求独立随机加密，精确重投读取已落盘的封套。
+## 3. Interoperability checks
 
-在 `cli/` 用 Node 24 执行 `npm run build -w wallet-owner` 和 `node --test owner/tests/remote-management.test.mjs`。在 `walletd/` 执行 `go test ./internal/adapters/canonicalcbor -run TestOwnerRemoteManagementVectors -count=1`。TS 复算固定签名、验证回执与新封套；Go 使用节点的规范解码、动作权限、Ed25519 验签及标准库 HPKE 独立打开固定封套。负例覆盖错投节点、跨用途、包替换、Agent 身份和错代次回执。
+[vectors.json](vectors.json) contains public test material only. The Ed25519 Owner seed is 32 bytes of 0x07 (generation 2). The test Agent seed is 32 bytes of 0x2c. The raw X25519 private keys for A and B are 32 bytes of 0x1f and 0x20 respectively, at recipient version 2. Ten cases cover the eight actions in the table and both MPC nodes. Additional fixtures cover independent queries for creation and B’s repeat verification, plus all four receipt phases. Fixed envelopes test interoperability. Encrypt new requests with fresh randomness and use the stored envelope for an exact replay.
 
-A、B 各有一组 W1 换密、独立读取和历史版本回执向量，使用同一套测试身份。第二个秘密槽在换密动作中保存新密码。两个槽各限 1024 字节。见[换密提交、读取与回执定义](../../../docs/walletd-signed-messages.zh-CN.md#owner-逐节点钱包换密)及[版本检查测试](../../../cli/owner/tests/password-version.test.mjs)。
+From `cli/` with Node 24, run `npm run build -w wallet-owner` and `node --test owner/tests/remote-management.test.mjs`. From `walletd/`, run `go test ./internal/adapters/canonicalcbor -run TestOwnerRemoteManagementVectors -count=1`. TypeScript recomputes the fixed signatures and verifies receipts and new envelopes. Go uses the node’s canonical decoding, action permissions and Ed25519 verification, then opens the fixed envelopes independently with standard-library HPKE. Negative cases include delivery to the wrong node, cross-purpose use, package substitution, Agent credentials and receipts for the wrong generation.
+
+A and B each have a W1 password change vector, an independent read and a historical version receipt using the same test identities. For a password change, the second secret slot holds the new password. Each slot is limited to 1024 bytes. See the [password change commands, queries and receipts](../../../docs/walletd-signed-messages.md#owner-wallet-password-change) and [version checks](../../../cli/owner/tests/password-version.test.mjs).

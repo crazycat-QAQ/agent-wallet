@@ -1,3 +1,5 @@
-# Owner 任务互操作向量
+# Owner task interoperability vectors
 
-`reference_verify.py` 独立核对历史 v1、protected 和 sealed 三种规范 CBOR 正文及摘要。`hpke-vector.json` 包含同一个 CREATE1 的两端收件信息、HPKE info、密文、公开测试明文和任务摘要。可运行 `node hpke_reference.mjs` 作只读校验；Go 测试直接解密两端向量并核对身份。固定的临时私钥仅属于测试，生产每次加密使用独立安全随机数。
+`reference_verify.py` independently verifies the canonical CBOR bodies and digests for [original v1](vectors.json), [protected](protected-v1.json) and [sealed](sealed-v1.json) tasks. The `hpke-vector.json` file contains both recipients’ details, HPKE info, ciphertexts, public test plaintexts and the task digest for the same CREATE1.
+
+Run `node hpke_reference.mjs` in this directory for a read-only check. Go tests decrypt the vectors for both nodes and verify their identities. The fixed ephemeral private keys are public test fixtures only. Production encryption uses fresh, independent cryptographic randomness for each operation.

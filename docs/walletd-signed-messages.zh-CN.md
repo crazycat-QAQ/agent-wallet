@@ -306,7 +306,7 @@ Agent 每项要求数据库登记的同名 Scope，精确匹配，例如 transac
 
 普通 Action 的准确 BodyType 为 `action + ".v1"`。Peer 三项分别固定为 `pairing.claim.v1`、`wallet.state.v1`、`authorization.evaluate.v1`，不能把 Peer Action 命名空间当成可互换 Body。未来业务 Body 必须按该准确标签设计或显式新增/评审规则；金额、Plan、Manifest 或恢复预算字段由具体业务正文定义。
 
-policy.write.v1 和 policy.activation.resolve.v1 的字段分别见[激活正文](../protocol/testdata/policy-manifest-v1/README.md#激活-body)和[核对正文](../protocol/testdata/policy-manifest-v1/README.md#核对-body)。核对请求必须由当前 Owner 重新签名，不能使用旧回执作新的授权；接口资格矩阵仍不代表 HTTP/CLI 或 MPC 根/Peer 管线已经接通。
+policy.write.v1 和 policy.activation.resolve.v1 的字段分别见[激活正文](../protocol/testdata/policy-manifest-v1/README.md#activation-body)和[核对正文](../protocol/testdata/policy-manifest-v1/README.md#resolution-body)。核对请求必须由当前 Owner 重新签名，不能使用旧回执作新的授权；接口资格矩阵仍不代表 HTTP/CLI 或 MPC 根/Peer 管线已经接通。
 
 校验同时要求实际资源与签名中的 Kind/InstanceID/WalletID 完全相同，并与配置实例一致。Instance 许可不是任意 Wallet 的通配符，Wallet A 的签名不能用于 Wallet B。MPC 限制从当前 WalletMetadata.Mode 核对，不能从请求上传 Mode 绕过。
 
@@ -441,13 +441,13 @@ MPC 的后台策略同步使用 HTTPS。Owner 在 B 安装原签名 Manifest。A
 
 ### Agent 绑定前的交接与正式安装
 
-**绑定交接 v1。** Owner 向 A 提交草稿时须以独立管理动作承诺目标公钥、环境、钱包、清单摘要和期限。A 持久记录原清单。Agent 在 A 的本机入口签署一次性领取挑战，签名覆盖领取用途、A 实例、环境、申请号、Key ID、随机挑战和到期时间。A 使用已核验的 Owner 草稿里的公钥验签，消费挑战后返回对应的规范原文。提交持有证明时，A 重算清单摘要、核对目标与有效期。申请号关联交接记录，证明继续使用既有 `agent.binding.v1` 的 ManifestHash 及消息编号。参见[路由、编码、独立向量和重试语义](../protocol/testdata/agent-challenge-v1/README.md)。[既有证明字段](../protocol/testdata/policy-manifest-v1/README.md#短时-agent-持有证明) · [Owner 与 Agent 绑定示例](owner-cli.zh-CN.md#给-w1-正式绑定-k1)
+**绑定交接 v1。** Owner 向 A 提交草稿时须以独立管理动作承诺目标公钥、环境、钱包、清单摘要和期限。A 持久记录原清单。Agent 在 A 的本机入口签署一次性领取挑战，签名覆盖领取用途、A 实例、环境、申请号、Key ID、随机挑战和到期时间。A 使用已核验的 Owner 草稿里的公钥验签，消费挑战后返回对应的规范原文。提交持有证明时，A 重算清单摘要、核对目标与有效期。申请号关联交接记录，证明继续使用既有 `agent.binding.v1` 的 ManifestHash 及消息编号。参见[路由、编码、独立向量和重试语义](../protocol/testdata/agent-challenge-v1/README.md)。[既有证明字段](../protocol/testdata/policy-manifest-v1/README.md#short-lived-agent-proof-of-possession) · [Owner 与 Agent 绑定示例](owner-cli.zh-CN.md#给-w1-正式绑定-k1)
 
 **钱包发现 v1。** A 本机 Agent Socket 使用 `POST /v1/agent/discovery:challenge` 和 `POST /v1/agent/discovery:list`。绑定领取、钱包发现与钱包级 AgentRequest 各自核验签名用途。可信、已核实的结果只返回 0 或 1 个钱包，MPC 策略尚待同步时返回可重试状态。[签域、字段、错误与公开投影](../protocol/testdata/agent-challenge-v1/README.md)
 策略同步待核实时，错误可附 `blocked_reason`。A 本次进程曾核实同一钱包和 Agent 公钥的策略时，另附 `last_verified_policy_version`、`last_verified_at_ms`。B 的租约探测失败时，当前状态为 `UNKNOWN`，可附 A 本次进程收到的 B 上次成功观测时间。如果连钱包发现也因策略待同步而暂停，错误可附同一 Agent 对应的 `last_verified_policy_lease_at_ms`。历史信息仅供追溯，付款仍须核实现行授权和租约。
 
 
-**现有安装协议。** 正式 Manifest 由 Owner 签名。Local HD 的 `policy.write.v1` 安装命令同时承诺 ManifestHash 与 PossessionHash。MPC 发给 B 的 `policy.install` 同时覆盖已签 Manifest、K1 的证明及 A 对该操作的 `policy.reserve` 回执。只有在确认安装尚未提交时才替换过期证明，并为已改变的安装命令取得新签名。B 已在有效期内核验并提交后，A 可按 B 签名记录中的原核验时间验证延迟送达的证明，仍须核对当前 Owner、钱包绑定和策略版本。[Local HD 安装正文](../protocol/testdata/policy-manifest-v1/README.md#激活-body) · [MPC 命令编码](../walletd/internal/adapters/canonicalcbor/peering.go) · [延迟同步校验](../walletd/internal/application/pairing/policy_sync.go)
+**现有安装协议。** 正式 Manifest 由 Owner 签名。Local HD 的 `policy.write.v1` 安装命令同时承诺 ManifestHash 与 PossessionHash。MPC 发给 B 的 `policy.install` 同时覆盖已签 Manifest、K1 的证明及 A 对该操作的 `policy.reserve` 回执。只有在确认安装尚未提交时才替换过期证明，并为已改变的安装命令取得新签名。B 已在有效期内核验并提交后，A 可按 B 签名记录中的原核验时间验证延迟送达的证明，仍须核对当前 Owner、钱包绑定和策略版本。[Local HD 安装正文](../protocol/testdata/policy-manifest-v1/README.md#activation-body) · [MPC 命令编码](../walletd/internal/adapters/canonicalcbor/peering.go) · [延迟同步校验](../walletd/internal/application/pairing/policy_sync.go)
 
 
 <a id="mpc-sign-result-peer"></a>

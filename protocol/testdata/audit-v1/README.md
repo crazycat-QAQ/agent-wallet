@@ -1,5 +1,7 @@
-# Signed Audit v1
+# Signed audit events v1
 
-Audit Body 固定域 agent-wallet/audit-event/v1，整数键 1～17 全部必填：域/版本、环境/实例/Wallet/Actor、EventID/Sequence、Previous/Related Hash、封闭 Kind/Subject/StateVersion/StateHash、Audit KeyID/Version、UTC 纳秒时间。Hash 为 SHA-256(domain + NUL + canonical body)，Ed25519 对此摘要签名。完整签名封套为键 1 的规范 Body 字节和键 2 的 64 字节签名；完整 Hash 使用 agent-wallet/signed-audit-event/v1 独立域。上一条链接完整签名 Hash，最大 4096 字节。初始 KeyVersion=1，未知版本/字段/非规范输入拒绝。
+The audit body uses the fixed domain `agent-wallet/audit-event/v1`. All integer keys 1–17 are mandatory. In order, they encode the domain, version, environment, instance, wallet, actor, EventID, sequence, previous hash, related hash, kind, subject, state version, state hash, audit key ID, key version and UTC timestamp in nanoseconds. The kind, subject, state version and state hash follow a closed schema.
 
-默认只读 reference_verify.py 用现有独立 CBOR 和 OpenSSL/RFC 公开测试种子检查三份固定答案；不会读取真实密钥或改写向量。
+Ed25519 signs the digest `SHA-256(domain + NUL + canonical body)`. The signed envelope stores the canonical body bytes at key 1 and the 64-byte signature at key 2. The complete envelope hash uses the separate domain `agent-wallet/signed-audit-event/v1`. Each event links to the complete signed hash of the previous event. The size limit is 4096 bytes. KeyVersion starts at 1. Decoders reject unknown versions, unknown fields and noncanonical input.
+
+By default, `reference_verify.py` checks three fixed results using the independent CBOR implementation, OpenSSL and a public RFC test seed. It reads no real keys and leaves the vectors unchanged.

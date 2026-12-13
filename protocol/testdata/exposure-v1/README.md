@@ -1,9 +1,9 @@
-# Exposure / Finalized settlement v1
+# Exposure and finalized settlement v1
 
-Exposure 使用独立固定 Canonical CBOR：11 个必选编号键，绑定原 RESERVED 快照、完整签名 Authorization Hash、签名尝试、Wallet Mode、显式 null 或封闭 MPC Checkpoint、额度序号/Job Version、实际签发 Device 和 LockedAt。Local HD 必须为 null，不伪造 MPC Session；当前应用只接 Local HD，MPC 适配在对应章节实施。最大 8192 字节，所有字段重编码比较，解码失败清零。
+The exposure receipt uses its own canonical CBOR format with 11 required numbered keys. It binds the original `RESERVED` snapshot, hash of the complete signed authorization, signing attempt, wallet mode, an explicit null or a strictly defined MPC checkpoint, quota sequence, job version, actual issuing device and LockedAt. The Local HD cases here require a null checkpoint and cannot supply a synthetic MPC session. The size limit is 8192 bytes. The decoder re-encodes and compares all fields and zeroes its output on failure.
 
-Exposure 摘要 SHA256(exposure-receipt/v1 域 + NUL + 正文)，Ed25519 封套 {1:正文 bstr,2:签名 bstr64}，完整 Hash 使用 signed-exposure-receipt/v1 域。该签名记录风险占用，不是交易签名。
+The exposure digest is `SHA256(domain + NUL + body)` with domain `agent-wallet/exposure-receipt/v1`. The Ed25519 envelope is `{1: body bstr, 2: signature bstr64}`. Its full hash uses `agent-wallet/signed-exposure-receipt/v1`. This signature records locked exposure and cannot sign a transaction.
 
-Settlement 为独立 finalized-settlement/v1 域，固定 11 个顶层键，完整 Request/Plan/Exposure 引用与显式 EVM 分支（TxHash、Receipt Block、Finality Anchor、Success、Actual Gas、Outer Value、Token Proven）、序号和首次可信 Finality 接受时间。其 Hash 被同事务签名 Audit 与 Device Journal 绑定，不接受外部“已 Finalized”标记。
+Settlement uses the separate domain `agent-wallet/finalized-settlement/v1` with 11 fixed top-level keys. The record includes full Request, Plan and Exposure references, an explicit EVM variant (TxHash, receipt block, finality anchor, success, actual gas, outer value and token proof status), the sequence and the time of first acceptance of trusted finality. The signed audit event and device journal bind its hash in the same transaction. An external claim of finality is insufficient.
 
-四组答案覆盖 Native/ERC20/Trusted、Revert 与整数边界，引用已有独立 Authorization 答案；Python 独立 CBOR 读写/Hash 与 OpenSSL RFC8032 公共测试种子生成。默认只读核对；不修改原身份、Policy、Plan、Confirm 或 Audit 协议。
+Four reference cases cover native transfers, ERC20 transfers, trusted calls, reverts and integer boundaries. They reference existing independent authorization results and use independent Python CBOR encoding, decoding and hashing with OpenSSL and the public RFC 8032 test seed. Verification is read-only by default and leaves the identity, Policy, Plan, Confirm and Audit protocols unchanged.

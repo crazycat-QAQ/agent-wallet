@@ -1,7 +1,7 @@
-# Authorization receipt v1
+# Authorization receipts v1
 
-固定 Canonical CBOR 15 个必选顶层编号键；绑定 agent 授权种类、原 RESERVED 快照（完整链/地址/根/PlanHash、PolicyVersion/Hash、Final Plan ProofHash、Nonce/generation、精确 EVM 使用量、创建/到期时间）、原 Intent ProofHash、RulesHash、Agent/Wallet/Job 版本、钱包账本序号与实际签发 Device 身份/代数。Token 与 Trusted 为显式 null/封闭分支，受信调用内部 Token 未知。无 Raw Tx、秘密或任意 payload。
+The canonical CBOR body has 15 required numbered top-level keys. It binds the `agent` authorization kind and the original `RESERVED` snapshot, including the full chain, address, root, PlanHash, policy version and hash, final Plan ProofHash, nonce and generation, exact EVM usage, creation time and expiry. It also binds the original Intent ProofHash, RulesHash, Agent, wallet and job versions, wallet ledger sequence and actual issuing device’s identity and generation. Token and Trusted fields use explicit nulls or closed variants. Internal token movements in a trusted call are unknown. The receipt contains no raw transaction, secret or arbitrary payload.
 
-签名摘要为 SHA256(固定 authorization-receipt/v1 域 + NUL + 规范正文)；签名封套为 {1:正文 bstr,2:Ed25519 签名 bstr64}，完整 Hash 使用 signed-authorization-receipt/v1 域。最大 8192 字节，解码全字段重编码比较，错误输出清零。新授权种类须新明确验证器，当前只接受 agent。
+The signing digest is `SHA256(domain + NUL + canonical body)` with domain `agent-wallet/authorization-receipt/v1`. The envelope is `{1: body bstr, 2: Ed25519 signature bstr64}`. Its full hash uses `agent-wallet/signed-authorization-receipt/v1`. The size limit is 8192 bytes. The decoder re-encodes and compares every field and zeroes the output on error. Only `agent` is accepted here. Each additional authorization kind requires an explicit verifier.
 
-四组答案覆盖 Native、ERC20、Trusted 与 Uint256/Nonce 上界，使用已有固定 Plan 答案、独立 Python CBOR/hash 和 OpenSSL RFC8032 公共测试种子。默认 `python3 -B reference_verify.py` 只读校验，`--write` 仅用于初始化新答案。它们是公开测试签名，不是生产授权。
+Four cases cover native transfers, ERC20 transfers, trusted calls and the upper bounds of Uint256 and nonce. They use existing fixed Plan results, independent Python CBOR and hashing, and OpenSSL with a public RFC 8032 test seed. By default, `python3 -B reference_verify.py` checks the results without writing. Use `--write` only to initialize new results. These public test signatures confer no production authority.
