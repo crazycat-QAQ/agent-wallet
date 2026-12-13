@@ -1,5 +1,5 @@
-# Canonical 向量位置
+# Canonical encoding vectors
 
-Canonical Message、初始化和正常轮换向量保存在仓库级[共享 v1 目录](../../../../../protocol/testdata/v1/README.md)。Go 与 TypeScript 测试直接读取共享答案，本目录不再保留这些 JSON 或脚本的副本。
+The [shared v1 fixtures](../../../../../protocol/testdata/v1/README.md) include canonical messages, instance initialization and routine credential rotation. Go and TypeScript tests read the same expected values directly. This directory keeps no separate copies of those JSON files or scripts.
 
-在仓库根运行 `make vectors-check`；独立脚本入口为 `python3 -B protocol/testdata/v1/reference/verify.py`。大整数、Hash 前缀、合成/真实签名与拒绝阶段规则见共享说明。
+From the repository root, run `make vectors-check` for the full suite or `python3 -B protocol/testdata/v1/reference/verify.py` for the independent check. The shared reference explains large integers, hash prefixes, synthetic and real signatures, and the stage at which each invalid input must fail.

@@ -1,88 +1,90 @@
-# EVM TransactionPlan v1 编码与固定向量
+# EVM TransactionPlan v1 encoding and reference vectors
 
-2026-10-26。本目录记录 TransactionPlan v1 的字段和字节格式。对照[计划模型](../../../../domain/evm/plan.go)和[编码与哈希测试](../../evm_plan_test.go)可核验完整计划的公开承诺。计算 PlanHash 不会产生交易签名或授权。
+These fixtures document the TransactionPlan v1 fields and byte layout as of 2026-10-26. Compare the [plan model](../../../../domain/evm/plan.go) and the [encoding and hash tests](../../evm_plan_test.go) to verify the commitment to the complete plan. Computing PlanHash neither signs nor authorizes a transaction.
 
-## 编码与 Hash
+## Encoding and hash
 
-- 固定 Domain：ASCII `walletd/evm-transaction-plan/v1`。
-- `PlanHash = SHA-256(ASCII(Domain) || 0x00 || canonicalPlanCBOR)`，Hash 返回原始 32 字节。Domain 也存在 CBOR 字段 1 中；不得省略或换用身份消息 Codec 的无分隔符前像。它不是 EVM Signing Digest 或链上 TxHash。
-- 采用既有 CBOR 的 length-first 规范排序、最短整数/长度、定长容器；所有编号键为 unsigned integer，每个键必填，没有 omitempty。未知/重复字段、乱序、非最短表示、Tag/bignum、浮点、尾部项与类型转换全部拒绝，不解码后悄悄规范化。
-- Address 为 bstr20，Uint256 为大端 bstr32（含前导零，宽度始终固定），Nonce/Gas/版本为 unsigned CBOR integer。Chain ID 为规范十进制文本，禁止浮点数或 CBOR 大整数 Tag。
-- Data 为 bstr，空值明确编码为空字节串 `0x40`，不能是 null。AccessList 在 v1 固定为空数组 `0x80`，不能为 null 或非空列表。只支持交易 Type=2，不开放合约创建、Legacy/Blob/7702 等其他交易类型。
-- Plan 最大编码 **96 KiB**，Data 本身最大 **64 KiB**。这为合法最大 Data 加上有界 ID/路径留出余量，属于本地准入上限；原身份消息的 64 KiB 上限、规则与向量保持不变。HTTP 请求体另受接口限长约束。
+- The domain is ASCII `walletd/evm-transaction-plan/v1`.
+- `PlanHash = SHA-256(ASCII(Domain) || 0x00 || canonicalPlanCBOR)` returns 32 raw bytes. The domain must also appear in CBOR field 1. Keep the zero separator even though identity message preimages omit it. The EVM signing digest and the on-chain TxHash are separate values.
+- CBOR uses length-first canonical ordering, the shortest integer and length encodings, and definite-length containers. All numbered keys are unsigned integers. Every field listed for these fixtures is required. Reject unknown, duplicate or out-of-order fields, nonminimal encodings, tags, bignums, floating point, trailing items and implicit type conversions. Never silently normalize decoded input.
+- Addresses are bstr20. Uint256 is a fixed-width big-endian bstr32, including leading zeros. Nonce, gas and versions are unsigned CBOR integers. Chain ID is canonical decimal text. Floating point and CBOR bignum tags are forbidden.
+- Data is a bstr. Empty Data must use the empty byte string `0x40`. AccessList in v1 must be the empty array `0x80`. Neither field may be null. Only transaction Type=2 is supported. Contract creation, legacy, blob, 7702 and other transaction types are excluded.
+- The encoded plan may occupy up to **96 KiB**, including up to **64 KiB** of Data. This local limit leaves space for bounded IDs and paths with maximum-size Data. Identity messages retain their own 64 KiB limit, rules and vectors. HTTP request bodies also have endpoint-specific limits.
 
-## 根 Map（8 个字段）
+## Root map (8 fields in the fixtures)
 
-| 键 | 内容 | 类型/约束 |
+| Key | Field | Type and constraints |
 | --- | --- | --- |
-| 1 | Domain | 上述固定文本 |
-| 2 | PlanVersion | uint，固定 1 |
-| 3 | ParserVersion | uint，固定 1 |
-| 4 | Binding | 下表的 Map |
-| 5 | OperationKind | 三种已定义 EVM 操作文本之一 |
-| 6 | AccountingMode | transfer 或 outer_transaction_only，按操作固定 |
-| 7 | Transaction | 下表的 Map |
-| 8 | Details | 明确的操作记账分支，见下表 |
+| 1 | Domain | Fixed text above |
+| 2 | PlanVersion | uint, fixed at 1 |
+| 3 | ParserVersion | uint, fixed at 1 |
+| 4 | Binding | Map below |
+| 5 | OperationKind | One of the three defined EVM operation strings |
+| 6 | AccountingMode | transfer or outer_transaction_only, fixed by operation |
+| 7 | Transaction | Map below |
+| 8 | Details | Accounting fields for the selected operation, as shown below |
 
-ParserVersion 标识计划承诺的语义解析规则。适配器分别核对[原生币转账](../../../chain/evm/native_transfer.go)、[ERC-20 转账](../../../chain/evm/erc20_transfer.go)与[受信合约调用](../../../chain/evm/trusted_contract_call.go)。遇到未知版本即拒绝解析。
+The [current wire format](../../evm_plan_wire.go) also defines keys 9, 10 and 11 for explicit fee terms, asset units and the fee quote when present. The original vectors keep their eight-field encoding.
 
-## Binding Map（12 个字段）
+ParserVersion identifies the semantic parsing rules committed to by the plan. The adapters check [native transfers](../../../chain/evm/native_transfer.go), [ERC-20 transfers](../../../chain/evm/erc20_transfer.go) and [trusted contract calls](../../../chain/evm/trusted_contract_call.go) separately. Unknown versions fail parsing.
 
-| 键 | 内容 | 类型 |
+## Binding map (12 fields)
+
+| Key | Field | Type |
 | --- | --- | --- |
-| 1 | Namespace | 文本，固定 eip155 |
-| 2 | ChainID | 规范正 uint256 十进制文本 |
-| 3 | ProfileID | 文本，固定 evm/eip1559/v1 |
-| 4 | RulesVersion | uint，固定 1 |
-| 5 | InstanceID | 有界项目标识文本 |
-| 6 | WalletID | 有界项目标识文本 |
-| 7 | AddressID | 有界项目标识文本 |
-| 8 | KeyRef | 有界项目标识文本 |
-| 9 | BackendID | 有界协议标识文本 |
-| 10 | DerivationScheme | 文本，固定 bip32/secp256k1/v1 |
-| 11 | DerivationPath | 规范绝对 BIP-32 路径，非根 |
-| 12 | RootIdentityHash | 非零 bstr32，绑定服务器解析的完整公开根身份 |
+| 1 | Namespace | Text, fixed at eip155 |
+| 2 | ChainID | Canonical decimal text for a positive uint256 |
+| 3 | ProfileID | Text, fixed at evm/eip1559/v1 |
+| 4 | RulesVersion | uint, fixed at 1 |
+| 5 | InstanceID | Bounded project identifier text |
+| 6 | WalletID | Bounded project identifier text |
+| 7 | AddressID | Bounded project identifier text |
+| 8 | KeyRef | Bounded project identifier text |
+| 9 | BackendID | Bounded protocol identifier text |
+| 10 | DerivationScheme | Text, fixed at bip32/secp256k1/v1 |
+| 11 | DerivationPath | Canonical absolute BIP-32 path below the root |
+| 12 | RootIdentityHash | Nonzero bstr32 binding the full public root identity resolved by the server |
 
-当前 Local HD 的 RootIdentityHash 应来自既有 LocalHDRootIdentity.Hash（Curve/PublicKey/ChainCode），不是只 Hash 一个短指纹。这里的形状检查不能证明数据库记录存在/属于调用者，也不能证明 From 与 Root/Path 相符；后续地址与签名用例必须独立解析、比对当前记录和真实派生公钥。
+Local HD computes RootIdentityHash with LocalHDRootIdentity.Hash over the curve, public key and chain code. A short fingerprint is insufficient. Structural checks alone cannot establish whether a record exists, belongs to the caller or links From to the claimed root and path. Address and signing workflows must independently resolve and compare the current record and the actual derived public key.
 
-## Transaction Map（10 个字段）
+## Transaction map (10 fields)
 
-| 键 | 内容 | 类型/约束 |
+| Key | Field | Type and constraints |
 | --- | --- | --- |
-| 1 | Type | uint，固定 2 |
+| 1 | Type | uint, fixed at 2 |
 | 2 | From | bstr20 |
-| 3 | To | bstr20，不存在空 To/合约创建分支 |
-| 4 | Nonce | uint，0～2^64-2；缺失和明确 0 不等价 |
-| 5 | Value | bstr32，外层原生币数量 |
-| 6 | Data | 有界 bstr，可明确为空 |
-| 7 | GasLimit | 正 uint64 |
+| 3 | To | bstr20, with no empty destination or contract creation |
+| 4 | Nonce | uint, 0 through 2^64-2. An explicit zero is required for nonce zero. |
+| 5 | Value | bstr32, outer native amount |
+| 6 | Data | Bounded bstr, may be explicitly empty |
+| 7 | GasLimit | Positive uint64 |
 | 8 | MaxFeePerGas | bstr32 |
-| 9 | MaxPriorityFeePerGas | bstr32，不能超过 Fee |
-| 10 | AccessList | 固定空数组 |
+| 9 | MaxPriorityFeePerGas | bstr32, at most MaxFeePerGas |
+| 10 | AccessList | Fixed empty array |
 
-这些是最终选定的参数，不是 Intent 的费用 ceiling。验证 Gas×Fee 及 Value+最大 Gas 费的 uint256 上溢；Token 数量与原生 Gas 不混算。Nonce 上界依据 [EIP-2681](https://eips.ethereum.org/EIPS/eip-2681)，交易类型/字段依据 [EIP-1559](https://eips.ethereum.org/EIPS/eip-1559)。不执行 Nonce 分配、RPC/余额/Intrinsic Gas/实时 Base Fee 校验。
+This map records the final selected parameters. The intent’s fee ceilings apply earlier. Check GasLimit × MaxFeePerGas and Value plus the maximum gas cost for uint256 overflow. Keep token amounts separate from native gas fees. The Nonce upper bound follows [EIP-2681](https://eips.ethereum.org/EIPS/eip-2681) and transaction fields follow [EIP-1559](https://eips.ethereum.org/EIPS/eip-1559). The codec neither allocates a Nonce nor checks RPC, balances, intrinsic gas or live base fees.
 
-## Details Map（4 个字段，全部必填）
+## Details map (4 required fields)
 
-| 键 | Native Transfer | ERC20 Transfer | Trusted Contract Call |
+| Key | Native Transfer | ERC20 Transfer | Trusted Contract Call |
 | --- | --- | --- | --- |
-| 1 AssetKind | 文本 native | 文本 erc20 | 文本 not_applicable |
-| 2 TokenContract | null | bstr20，等于 Transaction.To | null |
-| 3 Recipient | bstr20，等于 Transaction.To | bstr20 | null |
-| 4 Amount | bstr32，等于 Transaction.Value | bstr32 | null |
+| 1 AssetKind | text native | text erc20 | text not_applicable |
+| 2 TokenContract | null | bstr20 equal to Transaction.To | null |
+| 3 Recipient | bstr20 equal to Transaction.To | bstr20 | null |
+| 4 Amount | bstr32 equal to Transaction.Value | bstr32 | null |
 
-Native 的 Data 固定为空；ERC20 的 Value 固定为 0，Data 结构长度为 68 字节；受信调用保留完整任意 Data/Value，AccountingMode 固定 outer_transaction_only，内部 Token/Recipient/Amount 不以零占位。Native/ERC20 的 AccountingMode 固定 transfer。字段或分支不一致拒绝，不从缺省值猜测操作类型。
+Native transfers require empty Data. ERC-20 transfers require Value 0 and exactly 68 bytes of Data. Both use AccountingMode transfer. Trusted calls retain the full Data and Value and use AccountingMode outer_transaction_only. Never fill unused token, recipient or amount fields with zeros. Reject inconsistent fields or operation variants instead of inferring a type from defaults.
 
-**结构检查不能替代 ABI 或业务语义验证。** ERC-20 的 68 字节长度检查无法证明 Selector 和参数与 Details 相符。完整 Data 和全部声明都进入 Hash，链适配器还需独立核对二者的一致性。策略检查和签名授权是独立步骤。
+**Check ABI and operation semantics independently.** A length of 68 bytes alone cannot establish that the ERC-20 selector and arguments match Details. The hash covers the full Data and every declaration. The chain adapter must still compare them. Policy checks and signing authorization are separate steps.
 
-## 固定向量与独立验证
+## Fixed vectors and independent verification
 
-`vectors.json` 包含六组公开合成输入、完整 CBOR Hex 和 SHA-256：Native、ERC20、Trusted、空/短 Trusted Data，以及 uint256/Nonce 边界。没有真实密钥或钱包数据，不是独立的交易签名/链上执行向量。
+`vectors.json` contains six public synthetic cases with complete CBOR hex and SHA-256 digests. They cover native and ERC-20 transfers, trusted calls, empty and short trusted-call Data, and uint256 and Nonce boundaries. The fixtures contain no live keys or wallet data. They test the plan commitment and do not exercise transaction signing or on-chain execution.
 
-`reference_verify.py` 使用 Python 标准库和仓库已有共享参考的 CBOR 基础编码，独立按本字段表构造并核对；不调用 Go、fxamacker 或生产 DTO。Go 另外用既有独立参考 Reader/Writer 核对完整字节。默认只读，Makefile vectors-check 运行：
+`reference_verify.py` builds and checks plans independently from the field tables above using the Python standard library and the shared CBOR reference primitives. It calls neither Go, fxamacker nor production DTOs. Go also checks the full byte sequence with the independent reference Reader and Writer. Verification is read-only by default. Run the same command as the Makefile’s vectors-check target from walletd.
 
 ```sh
 python3 -B internal/adapters/canonicalcbor/testdata/evm-plan-v1/reference_verify.py
 ```
 
-`--write` 只用于首次建立经过审查的答案，不为通过测试自动更新。字段含义或接受范围改变时先设计显式新版本，不能改写 v1 答案。
+Reserve `--write` for establishing reviewed answers for the first time. Never update them automatically to make a test pass. A change in field meaning or accepted values requires a new version. Keep the v1 answers intact.

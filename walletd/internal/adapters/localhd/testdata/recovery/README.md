@@ -1,18 +1,18 @@
 # Local HD Recovery Package v1
 
-本目录记录 [Local HD 恢复包的内部编码](../../recovery_encoding.go)，不是通用 Agent 协议或完整实例备份。未知版本/Profile、超长字段、截断或尾随字节均拒绝，不猜测旧格式。
+These fixtures document the [internal Local HD recovery package encoding](../../recovery_encoding.go). Its scope excludes the Agent protocol and full instance backups. The decoder rejects unknown versions or profiles, oversized fields, truncation and trailing bytes. It never guesses an older format.
 
-## 固定密码学 Profile
+## Cryptographic profile
 
-`xchacha20poly1305-hkdf-sha256/raw32/v1`：Owner 独立控制 32 字节高熵 Recovery Key；GenerateKey 使用系统 CSPRNG。v1 不接受普通恢复密码，不将文本补齐/Hash 为密钥，不复用 Owner 身份签名密钥、在线 IDK 或 WDK。需要密码保护时须另设计版本化的内存困难 KDF Profile，不能修改 v1 含义。
+The `xchacha20poly1305-hkdf-sha256/raw32/v1` profile uses a high-entropy 32-byte Recovery Key under the Owner’s independent control. GenerateKey draws from the system CSPRNG. Version 1 accepts no ordinary recovery password. It neither pads nor hashes text into a key and never reuses the Owner signing key, the online IDK or the WDK. Password protection would require a separately versioned profile with a memory-hard KDF.
 
-每包随机生成 Package ID 16 字节、Salt 32 字节、Wrap Nonce 24 字节、Payload Nonce 24 字节及 Backup DEK 32 字节。正文使用独立 DEK 和 XChaCha20-Poly1305；包装密钥由 Recovery Key 经 HKDF-SHA256 Extract+Expand 派生，Info 固定 `walletd/local-hd/recovery-wrap-key/v1`。密码学原语使用已锁定的 x/crypto 实现，不在生产重写算法。
+Each package uses a fresh random 16-byte Package ID, 32-byte salt, 24-byte wrap nonce, 24-byte payload nonce and 32-byte backup data encryption key (DEK). XChaCha20-Poly1305 encrypts the payload with that independent DEK. HKDF-SHA256 Extract and Expand derive the wrapping key from the Recovery Key with Info fixed to `walletd/local-hd/recovery-wrap-key/v1`. Production uses the pinned x/crypto primitives.
 
-参考：[RFC 5869](https://www.rfc-editor.org/rfc/rfc5869.html)、[XChaCha 构造说明草案](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha-03)。后者是已归档草案，不称为已发布 RFC。
+See [RFC 5869](https://www.rfc-editor.org/rfc/rfc5869.html) and the [XChaCha construction draft](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha-03). The latter is an archived draft with no RFC status.
 
-## 精确编码
+## Byte layout
 
-整包最多 16 KiB。所有整数大端；Text 是 U16 字节长度加 ASCII 字节，单字段最多 256 字节，ID/Environment 再按 Domain 的 128/64 字节上限检查。
+A package may occupy up to 16 KiB. All integers are big-endian. Text consists of a U16 byte length and the corresponding ASCII bytes. Each field is limited to 256 bytes. The domain limits for identifiers and Environment are 128 bytes and 64 bytes, respectively.
 
 ```text
 Header:
@@ -29,7 +29,7 @@ U32(payloadCiphertextLength) (16..8192)
 payloadCiphertext[exact length]
 ```
 
-创建端的 Package ID 是 16 个随机字节的小写 Hex；解码按不超过 128 字节的合法 opaque Token 检查。创建时间是规范 UTC RFC3339Nano，解码要求时间原文规范。Inspect 只做结构解析，其结果不是认证或备份健康证明。元数据公开但受 AEAD 认证；恢复接口必须另传独立预期归属，不能把 Inspect 的结果直接当作可信钱包注册信息。
+The writer encodes 16 random bytes as a lowercase hexadecimal Package ID. The decoder accepts a valid opaque token up to 128 bytes. Creation time must already be canonical UTC RFC3339Nano at decode time. Inspect parses structure only. Its output establishes neither authenticity nor backup health. AEAD authenticates the public metadata. The recovery API requires an independently supplied expected identity. Never treat Inspect output as a trusted wallet registration.
 
 ```text
 payloadAAD = ASCII("walletd/local-hd/recovery-payload/v1\0") || Header
@@ -37,12 +37,14 @@ wrapAAD    = ASCII("walletd/local-hd/recovery-dek/v1\0") || Header
              || SHA256(payloadCiphertext)
 ```
 
-包装密文绑定正文 Hash，阻止在同一恢复密钥下调换 DEK/正文；两个 AEAD 的域不同。Nonce 与 Salt 都是公开信息，只有密钥和正文秘密需要保密。
+The wrapped DEK binds the payload hash, preventing swaps of DEKs and payloads under the same Recovery Key. The two AEAD operations use distinct domains. Nonces and salt are public. Keep keys and payload secrets private.
 
-正文仅在受控内存里编码：`ASCII("walletd/local-hd/recovery-material/v1\0") || seed[64] || U16(entropyLength) || entropy[16/32] || U32(passphraseLength) || NFKD-passphrase[0..4096]`。空 Passphrase 用长度 0，与 Header flag 精确一致；不存助记词字符串。应用 Verify 必须从熵重新生成词语、重新派生 Seed、核对规范化 Passphrase 及完整根公钥/Chain Code；AEAD 解密成功本身不满足 Verify。
+Encode the payload only in controlled memory as `ASCII("walletd/local-hd/recovery-material/v1\0") || seed[64] || U16(entropyLength) || entropy[16/32] || U32(passphraseLength) || NFKD-passphrase[0..4096]`. An empty passphrase has length zero. Its presence must agree exactly with the header flag. The package stores no mnemonic string.
 
-## 固定公开答案
+After AEAD decryption, the application’s Verify operation must regenerate the words from entropy, derive the seed again and check the normalized passphrase, full root public key and chain code. Successful decryption alone is insufficient.
 
-`vectors.json` 是本项目独立参考答案，不是上游官方 Recovery 格式。包含公开 BIP-39 12 词零熵与空/TREZOR Passphrase 两例，固定日期 2026-10-23；包长分别为 571/577 字节。所有测试密钥与伪随机序列只用于公开 Fixture，生产没有对应入口。
+## Public reference answers
 
-SHA-256：`71e8ec8795c75422622b3904e4a8d11087ac773561d3cd05ad308a5a57621839`，同时固定在 Go/Python。只读 `reference_verify.py` 用 Python 标准库及已有独立公开曲线参考，重新计算 BIP-39、根身份、HKDF、HChaCha/ChaCha20、Poly1305 和整个包；不调用 Go/x/crypto，不写答案。其变时运算仅允许这些公开测试数据，不用于生产秘密。已加入 `make vectors-check`。
+`vectors.json` contains independent project fixtures for this package format. The two cases use the public 12-word BIP-39 zero-entropy example with an empty passphrase and with TREZOR. Both use the date 2026-10-23. The package sizes are 571 and 577 bytes, respectively. All test keys and pseudorandom sequences are exclusive to the public fixtures. Production exposes no equivalent input.
+
+Go and Python both pin the SHA-256 digest to `71e8ec8795c75422622b3904e4a8d11087ac773561d3cd05ad308a5a57621839`. The read-only `reference_verify.py` uses the Python standard library and the project’s independent public curve reference. It recomputes BIP-39, the root identity, HKDF, HChaCha/ChaCha20, Poly1305 and the entire package without calling Go or x/crypto or rewriting results. Use its variable-time arithmetic only with public test data. The verifier runs as part of `make vectors-check`.

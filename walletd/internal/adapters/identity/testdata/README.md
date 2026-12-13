@@ -1,5 +1,5 @@
-# Ed25519 向量位置
+# Ed25519 vectors
 
-三组公开 RFC 测试 Key、14 组真实签名及参考脚本保存在仓库级[共享 v1 目录](../../../../../protocol/testdata/v1/README.md)。公开测试 seed 不用于生产身份，生产程序不打包这些数据。
+The [shared v1 fixtures](../../../../../protocol/testdata/v1/README.md) contain three public RFC test key sets, 14 real signatures and the reference scripts. Production builds exclude this data. Never use public test seeds for production identities.
 
-独立签名核对入口：`python3 -B protocol/testdata/v1/reference/ed25519_reference.py`，仓库根 `make vectors-check` 同时核对全部共享数据。OpenSSL 的空输入限制仍由 Go 的 RFC TEST 1 已知答案测试补足，14 组协议摘要签名均交叉验证。
+Run `python3 -B protocol/testdata/v1/reference/ed25519_reference.py` from the repository root to verify the signatures independently. Run `make vectors-check` to check all shared fixtures. The Go known-answer test for RFC TEST 1 covers the empty input that OpenSSL cannot handle here. The tests cross-check signatures for all 14 protocol digests.

@@ -1,11 +1,11 @@
-# EIP-1559 unsigned v1：独立字节与签名摘要
+# Independent EIP-1559 unsigned bytes and signing digests v1
 
-2026-10-27。本目录保存公开合成输入和 14 组只读答案，未签名材料不是广播用 SignedPayload。规范来源：[EIP-1559](https://eips.ethereum.org/EIPS/eip-1559#specification)、[EIP-2718](https://eips.ethereum.org/EIPS/eip-2718#transactions)，SDK 行为另核对固定 Geth v1.17.7 的 core/types/tx_dynamic_fee.go 与 transaction_signing.go。
+This directory contains public synthetic inputs and 14 read-only results recorded on 2026-10-27. Unsigned transaction data cannot serve as a SignedPayload for broadcast. The specification comes from [EIP-1559](https://eips.ethereum.org/EIPS/eip-1559#specification) and [EIP-2718](https://eips.ethereum.org/EIPS/eip-2718#transactions). SDK behavior was also checked against core/types/tx_dynamic_fee.go and transaction_signing.go in the pinned Geth v1.17.7.
 
-六组输入通过 planVector 引用已有 Plan v1 corpus，不复制其输入/CBOR/Hash。八组补充显式零、大 Chain ID/Nonce、费用乘积边界、Data 的 RLP 55/56 字节边界、单字节 01/80 和最大 64 KiB 数据。数据量大的输入用确定的重复模式表达。
+Six cases use planVector to reference the existing Plan v1 corpus without copying its inputs, CBOR or hashes. Eight additional cases cover explicit zero, large Chain ID and nonce values, fee product boundaries, the 55/56-byte RLP boundary for Data, single-byte 01/80 and the maximum 64 KiB of Data. Deterministic repeating patterns represent large inputs.
 
-signingDigestHex 按 EIP-1559 的 Type=2 加九个无签名字段的 RLP 计算 legacy Keccak-256；unsignedHex 则为 SDK 约定的 Type=2/十二字段序列化，尾部 V/R/S 均为零。两者不等价，不能对 unsignedHex 直接 Hash 当作签名摘要，也不将其称为 Expected TxHash。From/Wallet/KeyRef/Path/操作类型等业务信息不在 EVM 摘要中，仍须绑定完整 PlanHash。
+signingDigestHex is the legacy Keccak-256 hash of the EIP-1559 Type=2 prefix followed by the RLP encoding of nine unsigned fields. The SDK’s unsignedHex serialization uses Type=2 followed by twelve fields with V, R and S all zero. Hashing unsignedHex directly does not give the signing digest. Neither value represents the expected TxHash. The EVM digest omits application details such as From, Wallet, KeyRef, Path and operation type, so the full PlanHash must still bind them.
 
-reference_verify.py 仅用 Python 标准库实现测试用 RLP 字节布局，并只读复用既有公开地址参考的 Keccak；不调用 Geth/Go/生产实现，不写回答案，不复制另一套 Keccak。生产全部使用 Geth core/types 的显式 London Signer 与 SDK 编解码。CI 的 make vectors-check 只读核对数据；这些不是私钥签名、链上执行或授权答案。
+reference_verify.py uses only the Python standard library for the test RLP layout and reuses the Keccak implementation from the public address reference without copying it. It calls no Geth, Go or production code and never rewrites the results. Production uses the explicit London Signer and SDK codecs from Geth core/types. CI runs `make vectors-check` in read-only mode. These results cover no private key signing, on-chain execution or authorization.
 
-查看[未签名交易编码](../../unsigned_transaction.go)和[签名前像与摘要测试](../../unsigned_transaction_test.go)。
+See [unsigned transaction encoding](../../unsigned_transaction.go) and [signing preimage and digest tests](../../unsigned_transaction_test.go).

@@ -1,32 +1,32 @@
 # secp256k1 Public Key → EVM Address v1
 
-2026-10-27。公开固定向量，仅用于测试，不含真实钱包材料。具体转换使用固定 Geth v1.17.7，测试独立验证地址规则，不将本目录数学实现编入 walletd。
+These fixed public test vectors were recorded on 2026-10-27 and contain no real wallet material. Production conversion uses the pinned Geth v1.17.7. Tests verify the address rules independently. The reference math in this directory stays outside the walletd binary.
 
-## 输入与输出规则
+## Input and output rules
 
-- 公钥仅接受 SEC1 压缩 33 字节（前缀 02/03）或未压缩 65 字节（前缀 04），两者表示同一点时必须得到同一地址。
-- 拒绝 x-only 32 字节、裸 XY 64 字节、hybrid 06/07、DER/PEM、十六进制文本、私钥以及其他长度；不补齐、不截断、不猜测编码。
-- 检查真实 secp256k1 曲线点，并按相同格式重编码比较，拒绝非规范表示、越界坐标、无平方根点、无穷远与不在该曲线上的未压缩点。
-- 使用规范未压缩点的 X[32] || Y[32]，不包含 04 前缀；按 legacy Keccak-256 计算并取最后 20 字节。生产仅调用固定 Geth 的公钥解析/序列化与 PubkeyToAddress，不自己实现曲线或 Keccak。
-- 输出为项目自有 Address，其文本接口提供固定 0x + 40 位小写 Hex。没有 RPC、派生路径、Chain ID、Wallet、租约或授权参数；同一公开点在兼容 EVM 规则下的地址计算不因网络名改变，后续记录必须另行绑定完整链身份。
+- Accept only SEC1 compressed public keys of 33 bytes (prefix 02/03) or uncompressed keys of 65 bytes (prefix 04). Both encodings of the same point must yield the same address.
+- Reject 32-byte x-only keys, raw 64-byte XY, hybrid 06/07, DER/PEM, hexadecimal text, private keys and other lengths. Never pad, truncate or guess an encoding.
+- Verify that the input represents a secp256k1 point. Re-encode in the original format and compare. Reject noncanonical encodings, coordinates outside the field, x coordinates with no valid square root for y, the point at infinity and uncompressed points off the curve.
+- Use `X[32] || Y[32]` from the canonical uncompressed point, excluding the 04 prefix. Take the last 20 bytes of the legacy Keccak-256 hash. Production uses the pinned Geth public key parser, serializer and PubkeyToAddress implementation for all curve and Keccak operations.
+- The result is the project’s Address type. Its text representation is 0x followed by 40 lowercase hexadecimal digits. Conversion takes no RPC, derivation path, Chain ID, Wallet, lease or authorization parameters. For EVM-compatible address rules, the network name has no effect on the address of a given public point. Subsequent records must bind the complete chain identity separately.
 
-数学上合法的点不证明来自某个可信 Backend/Wallet。压缩字节本身不携带算法来源，调用方仍须根据可信能力事实检查曲线/编码；本 Codec 只按 secp256k1 解释输入，不宣称能识别所有其他算法来源。
+A mathematically valid point alone cannot establish that a trusted backend or wallet produced it. Compressed bytes carry no indication of the originating algorithm. Callers must verify the curve and encoding against trusted capability information. This codec interprets input only as secp256k1 and cannot detect every possible alternative origin.
 
-## 八组答案与来源
+## Eight cases and their sources
 
-| 组 | 来源/意义 |
+| Case | Source and purpose |
 | --- | --- |
-| geth-v1.17.7 | [固定 Geth crypto 测试](https://github.com/ethereum/go-ethereum/blob/v1.17.7/crypto/crypto_test.go) 中公开 scalar/address 答案；公钥由独立参考计算 |
-| ethereum-tests-cow / horse | [Ethereum BasicTests/keyaddrtest.json](https://github.com/ethereum/tests/blob/develop/BasicTests/keyaddrtest.json) 的两组公开 scalar/address；2026-10-27 读取，数值在参考脚本和本地答案中固定，不运行时抓取分支 |
-| generator / negated-generator | 公开的 G 与 -G，检查 Y 奇偶和正负点不能被丢弃；属于合成数学输入 |
-| 三组 BIP-32 Seed/Path | 复用已冻结 BIP-32 vector 2 的 64 字节 Seed：m/0、m/0/2147483647'/1，以及示例 m/44'/60'/0'/0/0；示例路径不是生产默认策略 |
+| geth-v1.17.7 | Public scalar and address from the [pinned Geth crypto tests](https://github.com/ethereum/go-ethereum/blob/v1.17.7/crypto/crypto_test.go). The independent reference calculates the public key. |
+| ethereum-tests-cow / horse | Two public scalar and address pairs from [Ethereum BasicTests/keyaddrtest.json](https://github.com/ethereum/tests/blob/develop/BasicTests/keyaddrtest.json), retrieved on 2026-10-27. The reference script and local fixtures pin the values, so tests never fetch the branch at runtime. |
+| generator / negated-generator | Synthetic inputs G and -G check that conversion preserves Y parity and distinguishes a point from its negation. |
+| Three BIP-32 seed and path cases | The 64-byte seed from the pinned BIP-32 vector 2 with paths `m/0`, `m/0/2147483647'/1` and `m/44'/60'/0'/0/0`. The final example does not prescribe the production default path. |
 
-只引用公开测试数据，不复制上游实现。BIP-32 输入唯一来源是既有 [HD corpus](../../../../../../tests/hdvectors/README.md)，其快照/校验和不变。JSON 记录独立计算的压缩/未压缩点、地址及三组 HD 的公开根/ChainCode；Go 集成测试用真实 LocalHD RootDeriver/BIP32Deriver 重建并比较，再将 DerivedPublicKey 交给本 Codec。这些用例使用测试 Guard，真实租约、数据库和签名授权另行验证。
+Only public test data is referenced. No upstream implementation is copied. All BIP-32 inputs come from the existing [HD corpus](../../../../../../tests/hdvectors/README.md), whose snapshots and checksums remain unchanged. The JSON records independently calculated compressed and uncompressed points, addresses, and the public root and ChainCode for the three HD cases. Go integration tests use the real LocalHD RootDeriver and BIP32Deriver to reconstruct and compare the results, then pass DerivedPublicKey to this codec. These tests use a test Guard. Real leases, database operations and signing authorization have separate checks.
 
-`reference_verify.py` 是 Python 标准库的只读参考：复用既有独立 secp/BIP-32 测试数学，另以标准 Keccak-f[1600] 参考运算计算地址；使用空输入/abc 的 Keccak 答案、三组上游地址及 SHA3 差异交叉检查。参照 [Keccak Team 规格说明](https://keccak.team/keccak_specs_summary.html)。该代码慢、可变时、仅供公开 Fixture 验证，不供任何真实密钥或生产服务使用。
+`reference_verify.py` is a read-only Python standard library reference. It reuses the independent secp256k1 and BIP-32 test math, then calculates addresses using a standard Keccak-f[1600] reference implementation. Cross-checks cover the known Keccak digests of empty input and abc, the three upstream addresses and the difference from SHA3. See the [Keccak Team specification summary](https://keccak.team/keccak_specs_summary.html). The reference is slow, has variable timing and is intended only for public fixtures. Never use it with real keys or in production services.
 
 ```sh
 python3 -B internal/adapters/chain/evm/testdata/public-key-address-v1/reference_verify.py
 ```
 
-默认只读并检查完整固定答案；`--write` 只用于初次建立经过审查的 Fixture，不为通过测试自动重写。Go Fuzz 还用独立的有限域点检查，对任意输入比较接受/拒绝及地址结果；未使用 Geth 自己产生的结果作为唯一答案。见[地址转换和公开向量测试](../../public_key_address_test.go)。
+The default check reads and verifies all fixed results. Reserve `--write` for the initial creation of a reviewed fixture. Never rewrite results automatically to make tests pass. Go fuzz tests also use an independent finite-field point check to compare acceptance, rejection and the resulting address for arbitrary input, so Geth is never the sole source of expected results. See [address conversion and public vector tests](../../public_key_address_test.go).

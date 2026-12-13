@@ -1,34 +1,34 @@
-# Secret AAD v1 固定向量
+# Secret AAD v1 reference vectors
 
-`secret_aad_v1.json` 保存独立 Python `struct` / `hashlib` 编码得到的固定十六进制字节及 SHA-256，Go 测试通过 embed 读取。它们仅含公开测试标识，没有真实密钥或密文。
+`secret_aad_v1.json` contains fixed hexadecimal bytes and SHA-256 digests generated independently with Python’s `struct` and `hashlib` modules. Go tests embed this file. It contains public test identifiers and no live keys or ciphertext.
 
-该格式是内部 AEAD 关联数据/密钥包装上下文的确定性编码，不是第四章用于签名请求的 Canonical CBOR，也不是一个通用序列化或解析器。
+This deterministic internal format encodes AEAD associated data and key-wrapping contexts. Signed requests use a separate canonical CBOR format. The builder has no general-purpose serializer or parser.
 
-## 字节规则
+## Byte rules
 
-- 每条记录以表中的完整 ASCII 前缀开始，紧接一个 `0x00` 字节。
-- 每个字符串编码为 `uint32 大端字节长度 || 原始 ASCII 字节`，不做大小写转换、裁剪或 Unicode 归一化。字符串先经过现有 Domain token 长度/字符校验。
-- `DataKeyVersion` 编码为固定 8 字节无符号大端整数；`EnvelopeVersion` 为固定 4 字节无符号大端整数。取值约束仍由 Domain 校验。
-- 下表顺序严格固定，所有字段都编码。非 MPC 的 `ActiveConfigID` 编码为长度 0，不能省略或写成 null。
-- Hash 为完整前缀及字段编码的 SHA-256。Hash 不提供认证，后续 AEAD 必须认证完整 AAD 字节，不能仅相信数据库中的 AADHash。
+- Start each record with the complete ASCII prefix from the table followed by a single `0x00` byte.
+- Encode each string as `uint32 big-endian byte length || raw ASCII bytes`. Apply the domain token length and character checks first. Never change case, trim or normalize Unicode.
+- Encode `DataKeyVersion` as an 8-byte unsigned big-endian integer and `EnvelopeVersion` as a 4-byte unsigned big-endian integer. The domain enforces the permitted ranges.
+- Encode every field in the order shown. Outside MPC, encode `ActiveConfigID` as a zero-length string. Omitting it or encoding null is invalid.
+- Hash the complete prefix and encoded fields with SHA-256. A hash alone provides no authentication. AEAD must authenticate the full AAD bytes even if the database contains an AADHash.
 
-| 前缀（不含尾部 0x00） | 后续字段顺序 |
+| Prefix without the trailing 0x00 | Fields in order |
 | --- | --- |
-| `walletd/secret-aad/instance/v1` | Environment、InstanceID、NodeRole、SecretType、LogicalKey、固定 Purpose、DataKeyVersion、EnvelopeVersion |
-| `walletd/secret-aad/wallet/v1` | Environment、InstanceID、WalletID、KeyRef、NodeRole、SecretType、LogicalKey、ActiveConfigID、固定 Purpose、DataKeyVersion、EnvelopeVersion |
-| `walletd/key-wrap/instance/v1` | Environment、InstanceID、NodeRole、DataKeyVersion、ProtectorID |
-| `walletd/key-wrap/wallet/v1` | Environment、InstanceID、WalletID、NodeRole、DataKeyVersion、ProtectorID |
+| `walletd/secret-aad/instance/v1` | Environment, InstanceID, NodeRole, SecretType, LogicalKey, fixed Purpose, DataKeyVersion, EnvelopeVersion |
+| `walletd/secret-aad/wallet/v1` | Environment, InstanceID, WalletID, KeyRef, NodeRole, SecretType, LogicalKey, ActiveConfigID, fixed Purpose, DataKeyVersion, EnvelopeVersion |
+| `walletd/key-wrap/instance/v1` | Environment, InstanceID, NodeRole, DataKeyVersion, ProtectorID |
+| `walletd/key-wrap/wallet/v1` | Environment, InstanceID, WalletID, NodeRole, DataKeyVersion, ProtectorID |
 
-前缀显式区分实例/钱包及秘密/包装两个用途。Purpose 从受限 SecretType 映射，不接受额外的任意 label。密码、Salt、KDF 参数、ProtectorID 和数据库 CAS 版本不进入秘密 AAD，换包装不要求重加密秘密；ProtectorID 单独进入包装上下文。
+The prefixes separate instance and wallet scopes and distinguish secrets from key wrapping. Purpose comes from a fixed mapping of allowed SecretType values. Arbitrary labels are invalid. Secret AAD excludes passwords, salts, KDF parameters, ProtectorID and database CAS versions, so rewrapping a key leaves the secret ciphertext intact. The wrapping context includes ProtectorID separately.
 
-## 向量输入
+## Vector inputs
 
-公共字段为 `Environment=test`、`InstanceID=instance-1`、`NodeRole=local`、`DataKeyVersion=1`；秘密 EnvelopeVersion 为 1，LogicalKey 为 `primary`。钱包为 `wallet-1`，KeyRef 为 `key-1`，包装 ProtectorID 为 `password`。
+All cases use `Environment=test`, `InstanceID=instance-1`, `NodeRole=local` and `DataKeyVersion=1` unless indicated otherwise. Secret records have EnvelopeVersion 1 and LogicalKey `primary`. The wallet is `wallet-1`, its KeyRef is `key-1` and the wrapping ProtectorID is `password`.
 
-- `instance-secret`：SecretType=device-audit，Purpose=instance/device-audit/v1。
-- `wallet-seed`：SecretType=seed，Purpose=wallet/seed/v1，ActiveConfigID 为空。
-- `wallet-mpc`：SecretType=mpc-config，Purpose=wallet/mpc-config/v1，ActiveConfigID=config-1。
-- `instance-wrap` / `wallet-wrap`：对应 Scope 的包装上下文。
-- `wallet-max-version`：与 wallet-seed 相同，但 DataKeyVersion=2^63-1，验证 64 位边界。
+- `instance-secret` uses SecretType=device-audit and Purpose=instance/device-audit/v1.
+- `wallet-seed` uses SecretType=seed, Purpose=wallet/seed/v1 and an empty ActiveConfigID.
+- `wallet-mpc` uses SecretType=mpc-config, Purpose=wallet/mpc-config/v1 and ActiveConfigID=config-1.
+- `instance-wrap` and `wallet-wrap` exercise the wrapping contexts for their respective scopes.
+- `wallet-max-version` repeats wallet-seed with DataKeyVersion=2^63-1 to check the 64-bit boundary.
 
-向量是兼容性约束，不能为了让测试通过直接重生成。改变字段顺序、字段类型或既有含义需要新的编码版本和向量；未知密文格式版本当前直接拒绝。Builder 不解码不可信原始字节，零值编码对象不能产生可用 Bytes/Hash。
+The vectors define compatibility. Never regenerate them just to make a test pass. Changes in field order, types or semantics require a new encoding version and new vectors. Unknown ciphertext versions are rejected. The builder never decodes untrusted raw bytes. A zero-value encoding object cannot produce usable Bytes or Hash output.
