@@ -1,6 +1,6 @@
 {
   "name": "wallet-owner",
-  "version": "0.1.1-testnet.1",
+  "version": "0.1.1",
   "description": "Owner management client for walletd",
   "type": "module",
   "engines": {

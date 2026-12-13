@@ -10,7 +10,7 @@
 
 准备一个宿主机和容器都能访问的可信 Sepolia HTTPS RPC 地址、一个你自己控制的独立收款地址，以及一些测试 ETH。RPC 服务需支持在 `eth_getBalance` 和 `eth_call` 中用区块哈希指定区块（EIP-1898）。节点允许服务商把密钥放在 URL 路径中，拒绝包含用户名、密码或查询参数的地址。请妥善保管 RPC 地址及配置文件。
 
-本指南使用 `wallet-cli` 和 `wallet-owner` 版本 `0.1.1-testnet.1`。请用 Git 克隆源码，向导会读取提交号来判断是否需要重新构建客户端。
+本指南中的 `wallet-cli`、`wallet-owner` 和 `walletd` 版本均为 `0.1.1`。请用 Git 克隆源码，向导会读取提交号来判断是否需要重新构建客户端。
 
 ```sh
 git clone https://github.com/crazycat-QAQ/agent-wallet.git

@@ -13,7 +13,7 @@ cd cli
 npm ci
 npm test
 npm pack --workspace wallet-cli
-npm install --prefix /path/to/consumer ./wallet-cli-0.1.1-testnet.1.tgz
+npm install --prefix /path/to/consumer ./wallet-cli-0.1.1.tgz
 /path/to/consumer/node_modules/.bin/wallet-cli --version
 ```
 

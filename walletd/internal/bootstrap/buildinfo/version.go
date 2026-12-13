@@ -2,9 +2,9 @@ package buildinfo
 
 import "runtime"
 
-// These values are injected at build time. Version commands never invoke Git.
+// Builds may override these defaults using linker flags. Version commands never invoke Git.
 var (
-	version   = "dev"
+	version   = "0.1.1"
 	commit    = "unknown"
 	buildTime = "unknown"
 	dirty     = "unknown"

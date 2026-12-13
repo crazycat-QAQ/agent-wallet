@@ -7,13 +7,13 @@ COPY walletd/internal ./internal
 COPY walletd/migrations ./migrations
 ARG TARGETARCH
 ARG REVISION=unknown
-ARG VERSION=dev
+ARG VERSION
 ARG DIRTY=unknown
 ARG BUILD_TIME=unknown
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     meta=github.com/crazycat-QAQ/agent-wallet/walletd/internal/bootstrap/buildinfo && \
     GOOS=linux GOARCH=$TARGETARCH go build -mod=readonly -trimpath -buildvcs=false \
-    -ldflags="-X $meta.version=$VERSION -X $meta.commit=$REVISION -X $meta.dirty=$DIRTY -X $meta.buildTime=$BUILD_TIME" \
+    -ldflags="-X $meta.commit=$REVISION -X $meta.dirty=$DIRTY -X $meta.buildTime=$BUILD_TIME ${VERSION:+-X $meta.version=$VERSION}" \
     -o /out/walletd ./cmd/walletd
 RUN install -d -m 0700 -o 31001 -g 31003 /out/state
 

@@ -4,7 +4,7 @@
 
 Agent Wallet is a self-hosted EVM wallet for AI agents. An owner decides **where an agent can pay, which assets it can use and how much it can spend**. The agent uses its own identity to request a transaction. The wallet checks the policy and signs on the owner's infrastructure.
 
-> **Experimental · Test assets only.** Start with an empty data directory and a new wallet. This release supports fresh installations. Do not import a funded seed, attach an existing database or use mainnet funds.
+> **Experimental · Test assets only.** This release includes no independent security audit report and supports fresh installations only. Start with an empty data directory and a new wallet. Do not import a funded seed, attach an existing database or use mainnet funds.
 >
 > **Keys in memory.** While a wallet is unlocked, a process that can read node memory may obtain plaintext key material. Keep unlock periods short and run MPC nodes A and B on separately administered hosts. [Security architecture](docs/security-architecture.md#runtime-memory)
 

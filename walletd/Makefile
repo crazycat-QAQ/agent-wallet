@@ -1,14 +1,13 @@
 GO ?= go
 TEST_PACKAGES ?= ./...
 TEST_FLAGS ?=
-VERSION ?= dev
 COMMIT ?= $(shell git rev-parse --verify HEAD 2>/dev/null || printf unknown)
 DIRTY ?= $(shell if test -n "$$(git status --porcelain --untracked-files=normal 2>/dev/null)"; then printf true; else printf false; fi)
 BUILD_TIME ?= unknown
 FUZZ_TIME ?= 5s
 GOVULNCHECK_VERSION := v1.8.0
 META = github.com/crazycat-QAQ/agent-wallet/walletd/internal/bootstrap/buildinfo
-LDFLAGS = -X $(META).version=$(VERSION) -X $(META).commit=$(COMMIT) -X $(META).dirty=$(DIRTY) -X $(META).buildTime=$(BUILD_TIME)
+LDFLAGS = -X $(META).commit=$(COMMIT) -X $(META).dirty=$(DIRTY) -X $(META).buildTime=$(BUILD_TIME) $(if $(VERSION),-X $(META).version=$(VERSION))
 
 .PHONY: build test vet race fmt fmt-check check fuzz cross-build inventory security-scan vectors-check hd-vectors-check evm-reference-check
 

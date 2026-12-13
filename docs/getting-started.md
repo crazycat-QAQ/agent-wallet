@@ -10,7 +10,7 @@ Use a trusted macOS or Linux account and an interactive Bash or Zsh terminal. In
 
 Have a trusted Sepolia HTTPS RPC endpoint reachable from the host and containers, a separate recipient address you control, and a source of test ETH. Choose an RPC service that supports block hashes for `eth_getBalance` and `eth_call` (EIP-1898). The nodes accept provider keys in the URL path but reject usernames, passwords and query strings. Treat the URL and saved configuration as secrets.
 
-Use a Git checkout of Agent Wallet. This guide uses `wallet-cli` and `wallet-owner` version `0.1.1-testnet.1`. The installer reads its revision to decide when to rebuild the clients.
+This guide uses version `0.1.1` of `wallet-cli`, `wallet-owner` and `walletd`. Use a Git checkout of Agent Wallet. The installer reads the commit ID to decide when to rebuild the clients.
 
 ```sh
 git clone https://github.com/crazycat-QAQ/agent-wallet.git

@@ -1,6 +1,6 @@
 {
   "name": "wallet-cli",
-  "version": "0.1.1-testnet.1",
+  "version": "0.1.1",
   "description": "Agent terminal client for walletd",
   "type": "module",
   "engines": {

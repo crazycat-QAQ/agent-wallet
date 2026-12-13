@@ -11,7 +11,7 @@ From `cli/`, use Node.js 24 and npm to build the Owner package. Install the resu
 ```sh
 npm ci
 npm pack --workspace wallet-owner
-npm install --prefix /path/to/owner ./wallet-owner-0.1.1-testnet.1.tgz
+npm install --prefix /path/to/owner ./wallet-owner-0.1.1.tgz
 /path/to/owner/node_modules/.bin/wallet-owner --version
 ```
 
